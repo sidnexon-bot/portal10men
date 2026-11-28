@@ -111,6 +111,17 @@ function formatPosadkyForDiscord(doprava, dopravaPosadkyJson, membersRaw){
 // API FUNKCE
 // ===============================
 
+// Profilové fotky členů: /memberPhotos/{e-mail s _ místo . a @} = adresa fotky z Google účtu. Každý člen zapisuje jen svou.
+const photoKey = email => String(email || "").toLowerCase().replace(/\./g, "_").replace(/@/g, "_")
+async function getMemberPhotos(){
+  return await dbGet("/memberPhotos") || {}
+}
+async function saveMyPhoto(params){
+  const url = String(params.url || "")
+  if(!params.email || !/^https:\/\//.test(url)) return {status: "skip"}
+  return await dbSet("/memberPhotos/" + photoKey(params.email), url)
+}
+
 async function getMembers(){
   const data = await dbGet("/members")
   return objToArray(data).map(m => ({
@@ -1683,6 +1694,8 @@ async function decideMemberRequest(body){
 async function api(action, params = {}){
   switch(action){
     case "members":          return await getMembers()
+    case "memberphotos":     return await getMemberPhotos()
+    case "savememberphoto":  return await saveMyPhoto(params)
     case "memberrequests":   return await dbGet("/memberRequests") || {}
     case "memberrequestdecide": return await decideMemberRequest(params)
     case "auta":             return await dbGet("/memberAuta") || {}

@@ -3,6 +3,10 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.1.0 (28. 11. 2026)
+- Profilová kolečka členů ukazují profilovou fotku z Google účtu místo iniciál: v úkolech na Přehledu, u To-do a docházky v detailu akce, v okně Odškrtnout docházku a v Kontaktech (seznam i detail). Bez fotky nebo při chybě načtení zůstanou iniciály.
+- Adresy fotek jsou v novém uzlu databáze /memberPhotos (čtou členové, každý zapisuje jen svou, hodnota musí být https://). Aplikace při startu uloží fotku přihlášeného člena, takže se odkaz sám obnoví. Pravidla jsou v database.rules.json.
+
 ## 5.0.1 (28. 11. 2026)
 - Přehled, karta Úkoly, záložka Všechny: klasické úkoly sboru mají stejný vzhled jako marketingové úkoly. Skutečný checkbox, tučný název, podřádek „Úkol sboru · termín“ s červeným „po termínu“ a zodpovědná osoba na vlastním řádku. Administrátor může úkol odškrtnout přímo checkboxem, ostatním je checkbox neaktivní. Výběr úkolu pro Upravit / Smazat zůstává.
 

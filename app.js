@@ -232,10 +232,32 @@ function getInitials(name){
 }
 
 // profilové kolečko člena: iniciály křestního jména a příjmení, velikost s (24) / m (32) / l (40) / xl (64)
+// Profilové fotky z Google účtů (jméno člena → adresa). Bez fotky nebo při chybě načtení zůstanou iniciály.
+let AV_PHOTOS = {}
+const photoKey = email => String(email || "").toLowerCase().replace(/\./g, "_").replace(/@/g, "_")
+async function loadMemberPhotos(members){
+  try{
+    const mine = JSON.parse(localStorage.getItem("10base_user") || "null")?.photoURL || ""
+    const photos = await api("memberphotos")
+    const map = {}
+    ;(members || []).forEach(m => {
+      const u = photos[photoKey(m.EMAIL)]
+      if(m.NAME && typeof u === "string" && /^https:\/\//.test(u)) map[m.NAME.trim()] = u
+    })
+    if(mine && /^https:\/\//.test(mine) && photos[photoKey(MEMBER_EMAIL)] !== mine){
+      map[(MEMBER_NAME || "").trim()] = mine
+      api("savememberphoto", {email: MEMBER_EMAIL, url: mine}).catch(() => {})
+    }
+    AV_PHOTOS = map
+  }catch(e){ /* bez fotek zůstanou iniciály */ }
+}
+
 function avHtml(name, size = "m"){
   const w = String(name || "").trim().split(/\s+/).filter(Boolean)
   const ini = w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase() : "?"
-  return `<span class="av av-${size}" aria-hidden="true">${escapeHtml(ini)}</span>`
+  const photo = AV_PHOTOS[String(name || "").trim()]
+  const img = photo ? `<img src="${escapeHtml(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""
+  return `<span class="av av-${size}" aria-hidden="true">${escapeHtml(ini)}${img}</span>`
 }
 
 function currentMember(){
@@ -757,6 +779,7 @@ async function start(){
 
     const members = await cachedApi("members")
     window.MEMBERS = members
+    await loadMemberPhotos(members)
 
     const profileBtn = document.getElementById("profileBtn")
     if(!profileBtn){ console.error("profileBtn nenalezen"); return }
