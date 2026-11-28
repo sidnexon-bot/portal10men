@@ -111,6 +111,15 @@ function formatPosadkyForDiscord(doprava, dopravaPosadkyJson, membersRaw){
 // API FUNKCE
 // ===============================
 
+// Řazení členů v seznamech (výběr osob, kontakty, členové): "hlasy" (výchozí) nebo "abeceda" podle příjmení. Mění jen administrátor.
+async function getMemberSort(){
+  return (await dbGet("/config/razeni_clenu")) === "abeceda" ? "abeceda" : "hlasy"
+}
+async function saveMemberSort(params){
+  if(params.mode !== "hlasy" && params.mode !== "abeceda") throw new Error("Neplatné řazení")
+  return await dbSet("/config/razeni_clenu", params.mode)
+}
+
 // Profilové fotky členů: /memberPhotos/{e-mail s _ místo . a @} = adresa fotky z Google účtu. Každý člen zapisuje jen svou.
 const photoKey = email => String(email || "").toLowerCase().replace(/\./g, "_").replace(/@/g, "_")
 async function getMemberPhotos(){
@@ -1695,6 +1704,8 @@ async function decideMemberRequest(body){
 async function api(action, params = {}){
   switch(action){
     case "members":          return await getMembers()
+    case "membersort":       return await getMemberSort()
+    case "savemembersort":   return await saveMemberSort(params)
     case "memberphotos":     return await getMemberPhotos()
     case "savememberphoto":  return await saveMyPhoto(params)
     case "memberrequests":   return await dbGet("/memberRequests") || {}

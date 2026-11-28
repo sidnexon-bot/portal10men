@@ -264,6 +264,40 @@ async function loadMemberPhotos(members){
   }catch(e){ /* bez fotek zůstanou iniciály */ }
 }
 
+// Členové se všude řadí podle hlasů jako v docházce (1. tenor, 2. tenor, 1. bas, 2. bas, potom bez hlasu); uvnitř hlasu zůstává pořadí z databáze
+const VOICE_ORDER = ["1. TENOR", "2. TENOR", "1. BAS", "2. BAS"]
+const sortByVoice = list => [...(list || [])].sort((a, b) => {
+  const ai = VOICE_ORDER.indexOf(a.VOICE), bi = VOICE_ORDER.indexOf(b.VOICE)
+  return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
+})
+
+// Řazení členů v seznamech: podle hlasů, nebo abecedně podle příjmení (nastavuje administrátor v Nastavení, /config/razeni_clenu).
+// Docházka se vždy řadí a dělí podle hlasů.
+let MEMBER_SORT = "hlasy"
+const surnameOf = n => String(n || "").trim().split(/\s+/).pop()
+const sortMembers = list => MEMBER_SORT === "abeceda"
+  ? [...(list || [])].sort((a, b) => surnameOf(a.NAME).localeCompare(surnameOf(b.NAME), "cs") || String(a.NAME).localeCompare(String(b.NAME), "cs"))
+  : sortByVoice(list)
+let MEMBERS_RAW = [], MEMBER_CHOICES_RAW = []   // pořadí z databáze: podle hlasů se uvnitř hlasu řadí jako v docházce
+window.tenSetMemberSort = mode => {
+  MEMBER_SORT = mode === "abeceda" ? "abeceda" : "hlasy"
+  window.MEMBERS = sortMembers(MEMBERS_RAW)
+  MEMBER_CHOICES = sortMembers(MEMBER_CHOICES_RAW)
+}
+
+// Pole „Kdo to zařídí“ je volný text (např. „Adrian / Martin“, „Tonda“): rozdělí se na osoby a každá se přiřadí k členovi
+// podle křestního jména nebo přezdívky. Nepřiřazená osoba zůstane jako text s iniciálou.
+const AV_NICK = {tonda: "antonin", tonik: "antonin", zdenda: "zdenek", bart: "bartolomej", barty: "bartolomej", vavra: "vavrinec", stepa: "stepan", kaja: "karel", krystof: "krystof", lukas: "lukas"}
+const avNorm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
+function avPeople(kdo){
+  return String(kdo || "").split(/\s*(?:\/|,|;|\+|&|\ba\b|\bnebo\b)\s*/i).map(s => s.trim()).filter(Boolean).map(p => {
+    const n = avNorm(p), first = AV_NICK[n] || n
+    const ms = (window.MEMBERS || []).filter(m => { const full = avNorm(m.NAME); return full === n || full.split(/\s+/)[0] === first })
+    return ms.length === 1 ? ms[0].NAME : p
+  })
+}
+const avGroupHtml = (kdo, size = "s") => `<span class="av-grp">${avPeople(kdo).map(n => avHtml(n, size)).join("")}</span>`
+
 function avHtml(name, size = "m"){
   const w = String(name || "").trim().split(/\s+/).filter(Boolean)
   const ini = w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase() : "?"
@@ -789,7 +823,9 @@ async function start(){
     initDarkMode()
     setLoading()
 
-    const members = await cachedApi("members")
+    try{ MEMBER_SORT = (await api("membersort")) === "abeceda" ? "abeceda" : "hlasy" }catch(e){ /* zůstane podle hlasů */ }
+    MEMBERS_RAW = await cachedApi("members")
+    const members = sortMembers(MEMBERS_RAW)
     window.MEMBERS = members
     await loadMemberPhotos(members)
 
@@ -1311,14 +1347,7 @@ async function renderDashboard(){
 
     // --- KONTAKTY ---
       const members = await cachedApi("members")
-      const voiceOrder = ["1. TENOR", "2. TENOR", "1. BAS", "2. BAS"]
-      const sortedMembers = [...members]
-     .filter(m => (m.ROLE || "").toUpperCase() !== "GUEST")
-     .sort((a,b) => {
-       const ai = voiceOrder.indexOf(a.VOICE)
-       const bi = voiceOrder.indexOf(b.VOICE)
-       return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
-     })
+      const sortedMembers = sortMembers(members.filter(m => (m.ROLE || "").toUpperCase() !== "GUEST"))
      
       const contactsHtml = `
         <div class="card" style="padding:0">
@@ -1425,7 +1454,9 @@ let MEMBER_CHOICES = []
 async function loadMemberChoices(){
   try{
     const m = await cachedApi("members")
-    MEMBER_CHOICES = (Array.isArray(m) ? m : []).filter(x => x.NAME && x.EMAIL).sort((a, b) => a.NAME.localeCompare(b.NAME, "cs"))
+    MEMBER_CHOICES = (Array.isArray(m) ? m : []).filter(x => x.NAME && x.EMAIL)
+    MEMBER_CHOICES_RAW = MEMBER_CHOICES
+    MEMBER_CHOICES = sortMembers(MEMBER_CHOICES_RAW)
   }catch(e){ /* bez seznamu zůstane jen „nikdo“ */ }
 }
 const assigneeOptions = () => [NOBODY, ...MEMBER_CHOICES.map(m => m.NAME)]
@@ -2852,9 +2883,7 @@ function renderRiderTodoHtml(fazeKey){
         <input type="text" value="${escapeHtml(item.co || "")}" placeholder="Co je třeba"
           oninput="updateRiderTodoField('${jsArg(fazeKey)}', ${idx}, 'co', this.value)"
           style="${item.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">
-        <input type="text" value="${escapeHtml(item.kdo || "")}" placeholder="Kdo to zařídí"
-          oninput="updateRiderTodoField('${jsArg(fazeKey)}', ${idx}, 'kdo', this.value)"
-          style="font-size:13px">
+        ${kdoPickerHtml(fazeKey, idx, item)}
         <input type="text" value="${escapeHtml(item.poznamka || "")}" placeholder="Poznámka (volitelné)"
           oninput="updateRiderTodoField('${jsArg(fazeKey)}', ${idx}, 'poznamka', this.value)"
           style="font-size:13px">
@@ -2863,6 +2892,38 @@ function renderRiderTodoHtml(fazeKey){
     </div>
   `).join("")
 }
+
+// „Kdo to zařídí“: výběr členů v pořadí podle nastavení řazení, s přepínači jako v docházce. Ukládá se jako jména oddělená „ / “ (kompatibilní se starým
+// volným textem); osoby, které se nepodaří přiřadit k členovi, zůstanou beze změny.
+let KDO_OPEN = null
+function kdoSplit(kdo){
+  const known = new Set((window.MEMBERS || []).map(m => m.NAME))
+  const all = avPeople(kdo)
+  return {names: all.filter(n => known.has(n)), extra: all.filter(n => !known.has(n))}
+}
+function kdoPickerHtml(fazeKey, idx, item){
+  const key = fazeKey + ":" + idx
+  const {names} = kdoSplit(item.kdo)
+  const sel = new Set(names)
+  const members = (window.MEMBERS || []).filter(m => (m.ROLE || m.role || "").toUpperCase() !== "GUEST")
+  return `<details class="kdo-pick" ${KDO_OPEN === key ? "open" : ""} ontoggle="kdoOpened(this,'${jsArg(key)}')">
+    <summary class="av-line kdo-sum">${item.kdo ? `${avGroupHtml(item.kdo, "s")}<span>${escapeHtml(item.kdo)}</span>` : `<span style="color:var(--muted)">Kdo to zařídí</span>`}</summary>
+    <div class="kdo-list">
+      ${members.map(m => `<label class="att-row">${avHtml(m.NAME)}<span class="att-who"><span class="att-name">${escapeHtml(m.NAME)}</span></span>
+        <input type="checkbox" class="ev-swin" aria-label="${escapeHtml(m.NAME)}" ${sel.has(m.NAME) ? "checked" : ""} onchange="kdoToggle('${jsArg(fazeKey)}', ${idx}, '${jsArg(m.NAME)}', this.checked)"></label>`).join("")}</div>
+  </details>`
+}
+function kdoOpened(el, key){ if(el.open) KDO_OPEN = key; else if(KDO_OPEN === key) KDO_OPEN = null }
+function kdoToggle(fazeKey, idx, name, on){
+  const item = getRiderData()[fazeKey]?.[idx]; if(!item) return
+  const {names, extra} = kdoSplit(item.kdo)
+  const set = new Set(names); on ? set.add(name) : set.delete(name)
+  item.kdo = [...(window.MEMBERS || []).map(m => m.NAME).filter(n => set.has(n)), ...extra].join(" / ")
+  KDO_OPEN = fazeKey + ":" + idx
+  refreshRiderTodo(fazeKey)
+}
+window.kdoOpened = kdoOpened
+window.kdoToggle = kdoToggle
 
 function addRiderTodoItem(fazeKey, co){
   const rider = getRiderData()
@@ -3597,7 +3658,7 @@ async function openEvent(id){
                   <input type="checkbox" ${t.done ? "checked" : ""} onchange="event.stopPropagation();toggleRiderTodoDetail('${jsArg(id)}','todo_pred',${idx},this.checked)" style="width:auto;margin-top:3px">
                   <div style="flex:1">
                     <div style="${t.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${escapeHtml(t.co)}</div>
-                    ${t.kdo ? `<div class="small av-line">${avHtml(t.kdo, "s")}<span>${escapeHtml(t.kdo)}${t.poznamka ? ' · ' + escapeHtml(t.poznamka) : ''}</span></div>` : ""}
+                    ${t.kdo ? `<div class="small av-line">${avGroupHtml(t.kdo, "s")}<span>${escapeHtml(t.kdo)}${t.poznamka ? ' · ' + escapeHtml(t.poznamka) : ''}</span></div>` : ""}
                   </div>
                 </div>
               `).join("")}
@@ -3611,7 +3672,7 @@ async function openEvent(id){
                   <input type="checkbox" ${t.done ? "checked" : ""} onchange="event.stopPropagation();toggleRiderTodoDetail('${jsArg(id)}','todo_den',${idx},this.checked)" style="width:auto;margin-top:3px">
                   <div style="flex:1">
                     <div style="${t.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${escapeHtml(t.co)}</div>
-                    ${t.kdo ? `<div class="small av-line">${avHtml(t.kdo, "s")}<span>${escapeHtml(t.kdo)}${t.poznamka ? ' · ' + escapeHtml(t.poznamka) : ''}</span></div>` : ""}
+                    ${t.kdo ? `<div class="small av-line">${avGroupHtml(t.kdo, "s")}<span>${escapeHtml(t.kdo)}${t.poznamka ? ' · ' + escapeHtml(t.poznamka) : ''}</span></div>` : ""}
                   </div>
                 </div>
               `).join("")}
@@ -5028,12 +5089,7 @@ async function renderMembers(){
   setLoading()
   try{
     const members = await api("members")
-    const voiceOrder = ["1. TENOR", "2. TENOR", "1. BAS", "2. BAS"]
-    const sorted = [...members].sort((a, b) => {
-      const ai = voiceOrder.indexOf(a.VOICE)
-      const bi = voiceOrder.indexOf(b.VOICE)
-      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
-    })
+    const sorted = sortMembers(members)
 
     let html = `<h2 style="margin:0 0 16px">Členové</h2>`
     html += `<div class="btn-group" style="margin-bottom:16px">
@@ -7499,7 +7555,8 @@ async function handleRealtimeChange(changed){
 
   }else if(changed === "members"){
     lsDel("members")
-    window.MEMBERS = await api("members")
+    MEMBERS_RAW = await api("members")
+    window.MEMBERS = sortMembers(MEMBERS_RAW)
   }
 
 }

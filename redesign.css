@@ -1519,16 +1519,16 @@ body.dark :is(.ev, .evd) .ev-segb.on { color: #0b0b0c !important; }
 .ev-sum .big { font-size: 16px; font-weight: 700; }
 .ev-sum small { color: var(--muted); font-size: 13px; }
 .ev .ev-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 14px; color: var(--text, inherit); }
-:is(.ev, .att-content) .ev-swin { -webkit-appearance: none; appearance: none; flex: none; width: 51px !important; height: 31px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 16px !important; background: rgba(120, 120, 128, 0.32); position: relative; cursor: pointer; transition: background 0.2s ease; }
-:is(.ev, .att-content) .ev-swin::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s cubic-bezier(0.2, 1, 0.3, 1); }
-:is(.ev, .att-content) .ev-swin:checked { background: var(--ev-acc); }
-:is(.ev, .att-content) .ev-swin:checked::after { transform: translateX(20px); }
-:is(.ev, .att-content) .ev-swin:focus-visible { outline: 2px solid var(--ev-acc); outline-offset: 2px; }
+:is(.ev, .att-content, .kdo-list) .ev-swin { -webkit-appearance: none; appearance: none; flex: none; width: 51px !important; height: 31px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 16px !important; background: rgba(120, 120, 128, 0.32); position: relative; cursor: pointer; transition: background 0.2s ease; }
+:is(.ev, .att-content, .kdo-list) .ev-swin::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s cubic-bezier(0.2, 1, 0.3, 1); }
+:is(.ev, .att-content, .kdo-list) .ev-swin:checked { background: var(--ev-acc); }
+:is(.ev, .att-content, .kdo-list) .ev-swin:checked::after { transform: translateX(20px); }
+:is(.ev, .att-content, .kdo-list) .ev-swin:focus-visible { outline: 2px solid var(--ev-acc); outline-offset: 2px; }
 /* Android (Material 3): dráha 52 × 32, vypnuto = obrys a malý palec, zapnuto = plná dráha a velký bílý palec */
-html[data-platform="android"] :is(.ev, .att-content) .ev-swin { width: 52px !important; height: 32px !important; background: transparent; box-shadow: inset 0 0 0 2px var(--and-muted, #79747e); }
-html[data-platform="android"] :is(.ev, .att-content) .ev-swin::after { top: 8px; left: 8px; width: 16px; height: 16px; background: var(--and-muted, #79747e); box-shadow: none; transition: transform 0.2s cubic-bezier(0.2, 1, 0.3, 1), width 0.2s, height 0.2s, top 0.2s, left 0.2s, background 0.2s; }
-html[data-platform="android"] :is(.ev, .att-content) .ev-swin:checked { background: var(--ev-acc); box-shadow: none; }
-html[data-platform="android"] :is(.ev, .att-content) .ev-swin:checked::after { top: 4px; left: 4px; width: 24px; height: 24px; background: #fff; transform: translateX(20px); }
+html[data-platform="android"] :is(.ev, .att-content, .kdo-list) .ev-swin { width: 52px !important; height: 32px !important; background: transparent; box-shadow: inset 0 0 0 2px var(--and-muted, #79747e); }
+html[data-platform="android"] :is(.ev, .att-content, .kdo-list) .ev-swin::after { top: 8px; left: 8px; width: 16px; height: 16px; background: var(--and-muted, #79747e); box-shadow: none; transition: transform 0.2s cubic-bezier(0.2, 1, 0.3, 1), width 0.2s, height 0.2s, top 0.2s, left 0.2s, background 0.2s; }
+html[data-platform="android"] :is(.ev, .att-content, .kdo-list) .ev-swin:checked { background: var(--ev-acc); box-shadow: none; }
+html[data-platform="android"] :is(.ev, .att-content, .kdo-list) .ev-swin:checked::after { top: 4px; left: 4px; width: 24px; height: 24px; background: #fff; transform: translateX(20px); }
 .ev-acc { margin-top: 10px; border-radius: var(--r-ctl, 18px); background: rgba(120, 120, 128, 0.08); overflow: hidden; }
 .ev-acc > summary { display: flex; align-items: center; gap: 10px; padding: 13px 14px; font-weight: 600; cursor: pointer; list-style: none; }
 .ev-acc > summary::-webkit-details-marker { display: none; }
@@ -1828,4 +1828,15 @@ body.dark .evd-st.n { background: rgba(255, 69, 58, 0.22); color: #ff6961; }
 .av-l { width: 40px; height: 40px; font-size: 14px; }
 .av-xl { width: 64px; height: 64px; font-size: 22px; }
 html[data-platform="android"] body.dark .av { color: #0b0b0c; }
+.av-grp { display: inline-flex; gap: 4px; flex: none; }
 .av-line { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+
+/* výběr členů u úkolu v To-do (Kdo to zařídí): souhrn jako pole formuláře, pod ním seznam po hlasech jako v docházce */
+.kdo-pick > summary { list-style: none; cursor: pointer; margin: 0; padding: 8px 14px; min-height: 40px; border-radius: 10px; border: 1px solid #ddd; background: #fff; font-size: 13px; }
+.kdo-pick > summary::-webkit-details-marker { display: none; }
+.kdo-pick > summary::after { content: "›"; margin-left: auto; color: var(--muted); transform: rotate(90deg); transition: transform .22s cubic-bezier(.22, .8, .28, 1); }
+.kdo-pick[open] > summary::after { transform: rotate(-90deg); }
+body.dark .kdo-pick > summary { background: #1c1c1f; border-color: #2a2a2e; }
+html[data-platform="android"] .kdo-pick > summary { border: 0; background: var(--and-fieldbg, #f1f3f8); }
+.kdo-list { padding: 0 4px 4px; }
+.kdo-pick .av-line { margin-top: 0; }

@@ -25,7 +25,9 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null
 let S = { theme: "light", dashboard: { order: ids.slice(), hidden: [] } }
 let started = false, saveTimer = 0, area = null, priv = null, sablony = null, sablonyMsg = {}, auta = null, autaMsg = {}, autoEdit = null, VIEW = null
-const VIEWS = { vzhled: "Vzhled", prehled: "Přehled", auta: "Moje auta", sablony: "Šablony úkolů", osobni: "Osobní údaje" }
+const VIEWS = { vzhled: "Vzhled", prehled: "Přehled", auta: "Moje auta", sablony: "Šablony úkolů", razeni: "Řazení členů", osobni: "Osobní údaje" }
+const SORTS = [["hlasy", "Podle hlasů"], ["abeceda", "Abecedně"]]
+let memberSort = "hlasy"
 
 const user = () => { try { return JSON.parse(localStorage.getItem("10base_user") || "null") } catch (e) { return null } }
 const keyOf = email => String(email || "").replace(/\./g, "_").replace(/@/g, "_")
@@ -240,6 +242,7 @@ function infoRow(label, value) {
   return `<div class="st-row st-info"><div class="st-name">${esc(label)}</div><div class="st-val">${value ? esc(value) : '<span class="st-empty-v">nevyplněno</span>'}</div></div>`
 }
 /* ── šablony úkolů ke koncertu (vybírají se v podkladech akce; ukládá /config/todo_sablony přes api.js) ── */
+const canSetSort = () => ["ADMIN", "OWNER"].includes(me().role)
 const canEditSablony = () => ["ADMIN", "OWNER", "ART"].includes(me().role)
 const sbRow = text => `<div class="st-row" data-sb-row style="gap:8px"><input type="text" data-sb-co maxlength="200" value="${esc(text)}" placeholder="Úkol" aria-label="Úkol" style="flex:1 1 auto;min-width:0"><button type="button" class="st-ic" data-sb-rm aria-label="Odebrat úkol" title="Odebrat">${ICON.minus}</button></div>`
 function sablonyHtml() {
@@ -272,6 +275,8 @@ function hubHtml() {
     <div class="card st-grp">${navRow("vzhled", "sun", "#5856d6", "Vzhled", nTheme)}${navRow("prehled", "grid", "#007aff", "Přehled", vis.length + " " + cz(vis.length, "karta", "karty", "karet"))}</div>
     <h3 class="st-sec">Akce a doprava</h3>
     <div class="card st-grp">${navRow("auta", "car", "#34c759", "Moje auta", auta === null ? "" : auta.length + " " + cz(auta.length, "auto", "auta", "aut"))}${canEditSablony() ? navRow("sablony", "tick", "#ff9500", "Šablony úkolů", sablony === null ? "" : String(sablony.length)) : ""}</div>
+    ${canSetSort() ? `<h3 class="st-sec">Správa</h3>
+    <div class="card st-grp">${navRow("razeni", "user", "#5856d6", "Řazení členů", (SORTS.find(s => s[0] === memberSort) || SORTS[0])[1])}</div>` : ""}
     <h3 class="st-sec">Účet</h3>
     <div class="card st-grp">${navRow("osobni", "user", "#8e8e93", "Osobní údaje", "Jméno, adresa, číslo účtu", true)}</div>
     <h3 class="st-sec">O aplikaci</h3>
@@ -294,6 +299,10 @@ function viewHtml(v) {
   }
   if (v === "auta") return autaHtml()
   if (v === "sablony") return sablonyHtml()
+  if (v === "razeni") {
+    const seg = SORTS.map(s => `<button type="button" role="radio" aria-checked="${memberSort === s[0]}" class="${memberSort === s[0] ? "on" : ""}" data-sort="${s[0]}">${s[1]}</button>`).join("")
+    return `<div class="card st-card"><div class="st-row st-row-seg"><div class="st-t"><div class="st-name">Řazení členů v seznamech</div><div class="st-desc">Podle hlasů (1. tenor, 2. tenor, 1. bas, 2. bas), nebo abecedně podle příjmení. Platí pro všechny členy ve výběru osob, kontaktech a členech. Docházka se vždy řadí podle hlasů.</div></div><div class="st-seg" role="radiogroup" aria-label="Řazení členů">${seg}</div></div></div>`
+  }
   const m = me(), p = priv
   return `<div class="card st-card"><p class="st-hint" style="margin-top:0">Údaje jsou jen pro čtení. Změnu nebo doplnění ti udělá administrátor.</p>
     ${infoRow("Jméno a příjmení", m.name)}${infoRow("Datum narození", p ? fmtBirth(p.birth) : "")}${infoRow("Adresa", p ? p.address : "")}${infoRow("Hlas", m.voice)}${infoRow("V 10men působí od", m.since ? fmtBirth(m.since) : "")}${infoRow("Uživatelská role", ROLE_CS[m.role] || m.role)}
@@ -301,6 +310,7 @@ function viewHtml(v) {
 }
 function pageHtml() {
   if (VIEW === "sablony" && !canEditSablony()) VIEW = null
+  if (VIEW === "razeni" && !canSetSort()) VIEW = null
   const sub = VIEW && VIEWS[VIEW]
   return `<div class="st-wrap${sub ? " st-sub-view" : ""}"><button type="button" class="st-back" data-back="1">${ICON.back}<span>${sub ? "Nastavení" : "Zpět"}</span></button>
     ${sub ? `<h2 class="st-ptitle" tabindex="-1">${esc(VIEWS[VIEW])}</h2>${viewHtml(VIEW)}` : `<h2 class="st-title">Nastavení</h2>${hubHtml()}`}</div>`
@@ -324,7 +334,7 @@ function refresh() {
 }
 function back() { if (typeof window.__tenSettingsBack === "function") window.__tenSettingsBack() }
 function onClick(e) {
-  const t = e.target.closest && e.target.closest("[data-theme],[data-hide],[data-show],[data-reset],[data-back],[data-check-update],[data-sb-save],[data-sb-del],[data-sb-add],[data-sb-rm],[data-au-save],[data-au-del],[data-au-open],[data-go],[data-au-new],[data-au-cancel],[data-au-pal],[data-au-step]")
+  const t = e.target.closest && e.target.closest("[data-theme],[data-sort],[data-hide],[data-show],[data-reset],[data-back],[data-check-update],[data-sb-save],[data-sb-del],[data-sb-add],[data-sb-rm],[data-au-save],[data-au-del],[data-au-open],[data-go],[data-au-new],[data-au-cancel],[data-au-pal],[data-au-step]")
   if (!t || !area || !area.contains(t)) return
   if (t.dataset.auPal != null) {   // palivo: volba se dá zrušit druhým klepnutím; posuvník spotřeby dostane rozsah podle paliva
     const box = t.closest("[data-auto]"), on = t.classList.contains("on")
@@ -353,6 +363,7 @@ function onClick(e) {
   if (t.dataset.sbAdd) { const rows = t.closest("[data-sablona]").querySelector("[data-sb-rows]"); rows.insertAdjacentHTML("beforeend", sbRow("")); return rows.lastElementChild.querySelector("[data-sb-co]").focus() }
   if ("sbRm" in t.dataset) { const row = t.closest("[data-sb-row]"), rows = row.parentNode; row.remove(); if (!rows.children.length) rows.insertAdjacentHTML("beforeend", sbRow("")); return }
   if (t.dataset.theme) return setTheme(t.dataset.theme)
+  if (t.dataset.sort) return setSort(t.dataset.sort)
   if (t.dataset.checkUpdate) {
     const lb = document.getElementById("st-upd-label"); if (lb) lb.textContent = "Kontroluji…"
     return (window.tenVersionCheck ? window.tenVersionCheck(true) : Promise.resolve(null)).then(r => { const l2 = document.getElementById("st-upd-label"); if (l2) l2.textContent = r === false ? "Máte nejnovější verzi" : r === null ? "Nepodařilo se zjistit" : "Nová verze " + r })
@@ -364,6 +375,18 @@ function onClick(e) {
   if (t.dataset.reset) return setDash(null)
 }
 
+// Řazení členů (společné pro všechny, mění jen administrátor): hned se přepíše v aplikaci, ukládá se do /config/razeni_clenu
+async function setSort(mode) {
+  if (!canSetSort() || !SORTS.some(s => s[0] === mode) || mode === memberSort) return
+  const prev = memberSort
+  memberSort = mode; window.tenSetMemberSort && window.tenSetMemberSort(mode); refresh()
+  try { await window.api("savemembersort", { mode }) }
+  catch (e) { memberSort = prev; window.tenSetMemberSort && window.tenSetMemberSort(prev); refresh(); alert("Uložení řazení se nepodařilo: " + (e && e.message || e)) }
+}
+async function loadSort() {
+  if (typeof window.api !== "function") return
+  try { memberSort = (await window.api("membersort")) === "abeceda" ? "abeceda" : "hlasy" } catch (e) { /* výchozí */ }
+}
 async function loadSablony() {
   if (!canEditSablony() || typeof window.api !== "function") return
   try { sablony = await window.api("gettodosablony") } catch (e) { sablony = [] }
@@ -445,7 +468,7 @@ async function render(el) {
     area.addEventListener("pointerdown", dragStart); area.addEventListener("pointermove", dragMove); area.addEventListener("pointerup", dragEnd); area.addEventListener("pointercancel", dragEnd)
   }
   const u = user(); if (u?.email) { priv = await privateGet(u.email); refresh() }
-  loadSablony()
+  loadSablony(); loadSort().then(() => refresh())
   autaLoad()
 }
 

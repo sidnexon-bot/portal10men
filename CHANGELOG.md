@@ -3,6 +3,11 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.2.0 (28. 11. 2026)
+- To-do akce (Před koncertem, V den koncertu): pole „Kdo to zařídí“ je výběr členů místo volného textu, s přepínači jako v docházce. Ukládá se jako jména oddělená „ / “, starý volný text se rozpozná (jména, přezdívky Tonda, Zdenda, Bart, Vavra) a nepřiřaditelné osoby zůstanou beze změny.
+- Úkoly: u víc osob se ukáže vlastní kolečko s fotkou nebo iniciálami pro každou, ne jedno spojené.
+- Řazení členů v seznamech (výběr osob, zodpovědné osoby, garant, moderátor, řidiči, výběr člena, Kontakty, Členové): podle hlasů jako v docházce, nebo abecedně podle příjmení. Přepíná administrátor v Nastavení, Správa, Řazení členů; platí pro všechny, uložené v /config/razeni_clenu. Docházka se vždy řadí podle hlasů.
+
 ## 5.1.1 (28. 11. 2026)
 - Profilová kolečka: výchozí avatar Google (písmeno na barevném pozadí u účtů bez nahrané fotky) se za fotku nepovažuje, takže se u těchto členů zobrazí iniciály. Odstraní se i dřív uložený.
 - Průhledná fotka už nenechává prosvítat iniciály, má bílý podklad.
