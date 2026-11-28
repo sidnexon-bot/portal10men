@@ -1,0 +1,420 @@
+/* ════════════════════════════════════════════════════════════════════
+   10base – Fluent Design (Microsoft) pro počítače
+   Vrstva nad index.html a redesign.css; platí od šířky 769 px, telefon a tablet zůstávají beze změny.
+   Vzor: Windows 11 / WinUI 3 a Fluent 2 (Mica, NavigationView, CommandBar, ListView, ContentDialog, MenuFlyout).
+   Zapnutí:  <link rel="stylesheet" href="fluent.css"> za redesign.css  +  <script src="fluent.js" defer></script>
+   Vypnutí:  odebrat tyto dva řádky.
+   Písmo Selawik (Microsoft, SIL OFL, ve složce fonts/) je záloha za Segoe UI Variable; na Windows se použije Segoe.
+   ════════════════════════════════════════════════════════════════════ */
+
+@font-face { font-family: "Selawik"; font-weight: 300; font-style: normal; font-display: swap; src: url("fonts/selawik-300.woff2") format("woff2"); }
+@font-face { font-family: "Selawik"; font-weight: 400; font-style: normal; font-display: swap; src: url("fonts/selawik-400.woff2") format("woff2"); }
+@font-face { font-family: "Selawik"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/selawik-600.woff2") format("woff2"); }
+@font-face { font-family: "Selawik"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/selawik-700.woff2") format("woff2"); }
+
+@media (min-width: 769px) {
+
+/* ── 1) Tokeny ────────────────────────────────────────────────────────
+   --fl-* jsou hodnoty Fluent (WinUI 3, světlý a tmavý motiv). Původní proměnné aplikace se na ně
+   přemapují, takže se přebarví i prvky, které fluent.css výslovně nezmiňuje. Akcent lze změnit
+   na jednom místě (--fl-accent*); logo zůstává v červené značky 10space.                          */
+html:root body {
+  --fl-font: "Segoe UI Variable Text", "Segoe UI", "Selawik", system-ui, -apple-system, sans-serif;
+  --fl-font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", "Selawik", system-ui, sans-serif;
+
+  --fl-mica: #f3f3f3;
+  --fl-mica-tint: rgba(0, 122, 255, 0.04);
+  --fl-layer: #fafafa;
+  --fl-card: #ffffff;
+  --fl-card-stroke: rgba(0, 0, 0, 0.0578);
+  --fl-text: #1a1a1a;
+  --fl-text-2: rgba(0, 0, 0, 0.6063);
+  --fl-text-3: rgba(0, 0, 0, 0.4458);
+  --fl-text-dis: rgba(0, 0, 0, 0.3614);
+  --fl-accent: #007aff;
+  --fl-accent-hover: color-mix(in srgb, var(--fl-accent) 90%, #fff);
+  --fl-accent-press: color-mix(in srgb, var(--fl-accent) 80%, #fff);
+  --fl-accent-text: #0062cc;
+  --fl-on-accent: #ffffff;
+  --fl-accent-soft: rgba(0, 122, 255, 0.08);
+  --fl-ctl: #ffffff;
+  --fl-ctl-hover: #f9f9f9;
+  --fl-ctl-press: #f5f5f5;
+  --fl-ctl-stroke: rgba(0, 0, 0, 0.0578);
+  --fl-ctl-stroke-bottom: rgba(0, 0, 0, 0.1622);
+  --fl-ctl-strong: rgba(0, 0, 0, 0.4458);
+  --fl-subtle-hover: rgba(0, 0, 0, 0.0373);
+  --fl-subtle-press: rgba(0, 0, 0, 0.0241);
+  --fl-divider: rgba(0, 0, 0, 0.0803);
+  --fl-flyout: rgba(252, 252, 252, 0.86);
+  --fl-flyout-stroke: rgba(0, 0, 0, 0.0578);
+  --fl-danger: #c42b1c;
+  --fl-danger-soft: rgba(196, 43, 28, 0.08);
+  --fl-ok: #0f7b0f;
+  --fl-warn: #9d5d00;
+  --fl-shadow-flyout: 0 8px 16px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+  --fl-shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.19), 0 2px 21px rgba(0, 0, 0, 0.15);
+  --fl-shadow-card: 0 1px 1px rgba(0, 0, 0, 0.03);
+  --fl-scroll: rgba(0, 0, 0, 0.4458);
+  --fl-scroll-hover: rgba(0, 0, 0, 0.6063);
+  --fl-r-ctl: 4px;
+  --fl-r-card: 8px;
+  --fl-r-overlay: 8px;
+  --fl-t-fast: 83ms;
+  --fl-t-base: 167ms;
+  --fl-t-slow: 250ms;
+  --fl-t-slower: 333ms;
+  --fl-ease: cubic-bezier(0, 0, 0, 1);          /* ControlFastOutSlowIn */
+  --fl-ease-decel: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --fl-ease-std: cubic-bezier(0.8, 0, 0.2, 1);
+
+  /* původní proměnné aplikace */
+  --bg: var(--fl-mica); --surface: var(--fl-card); --surface-2: var(--fl-subtle-hover); --surface-hover: var(--fl-ctl-hover);
+  --card: var(--fl-card); --raised: var(--fl-card); --hair: var(--fl-divider); --border: var(--fl-divider);
+  --btn-border: var(--fl-ctl-stroke); --btn-bg: var(--fl-ctl); --input-bg: var(--fl-ctl); --input-border: var(--fl-ctl-stroke);
+  --text: var(--fl-text); --muted: var(--fl-text-2); --muted-2: var(--fl-text-2);
+  --accent: var(--fl-accent); --accent-hover: var(--fl-accent-hover); --accent-text: var(--fl-accent-text); --accent-soft: var(--fl-accent-soft);
+  --overlay: rgba(0, 0, 0, 0.3); --shadow-modal: var(--fl-shadow-dialog); --shadow-card: var(--fl-shadow-card);
+  --r-card: var(--fl-r-card); --r-ctl: var(--fl-r-ctl); --radius-sm: 4px; --radius-md: 4px; --radius-lg: 8px;
+  --btn-h: 32px; --btn-h-sm: 28px;
+
+  font-family: var(--fl-font);
+  font-size: 14px; line-height: 20px; letter-spacing: 0;
+  color: var(--fl-text);
+  background:
+    radial-gradient(1200px 700px at 8% -10%, var(--fl-mica-tint), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(150, 90, 170, 0.03), transparent 60%),
+    var(--fl-mica);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+
+  &.dark {
+    --fl-mica: #202020;
+    --fl-mica-tint: rgba(77, 163, 255, 0.05);
+    --fl-layer: #272727;
+    --fl-card: #2d2d2d;
+    --fl-card-stroke: rgba(0, 0, 0, 0.1);
+    --fl-text: #ffffff;
+    --fl-text-2: rgba(255, 255, 255, 0.7863);
+    --fl-text-3: rgba(255, 255, 255, 0.5442);
+    --fl-text-dis: rgba(255, 255, 255, 0.3628);
+    --fl-accent: #4da3ff;
+    --fl-accent-hover: color-mix(in srgb, var(--fl-accent) 90%, #000);
+    --fl-accent-press: color-mix(in srgb, var(--fl-accent) 80%, #000);
+    --fl-accent-text: #99c8ff;
+    --fl-on-accent: #000000;
+    --fl-accent-soft: rgba(77, 163, 255, 0.14);
+    --fl-ctl: #373737;
+    --fl-ctl-hover: #3d3d3d;
+    --fl-ctl-press: #323232;
+    --fl-ctl-stroke: rgba(255, 255, 255, 0.0698);
+    --fl-ctl-stroke-bottom: rgba(255, 255, 255, 0.0698);
+    --fl-ctl-strong: rgba(255, 255, 255, 0.5442);
+    --fl-subtle-hover: rgba(255, 255, 255, 0.0605);
+    --fl-subtle-press: rgba(255, 255, 255, 0.0326);
+    --fl-divider: rgba(255, 255, 255, 0.0837);
+    --fl-flyout: rgba(44, 44, 44, 0.88);
+    --fl-flyout-stroke: rgba(0, 0, 0, 0.2);
+    --fl-danger: #ff99a4;
+    --fl-danger-soft: rgba(255, 153, 164, 0.1);
+    --fl-ok: #6ccb5f;
+    --fl-warn: #fce100;
+    --fl-shadow-flyout: 0 8px 16px rgba(0, 0, 0, 0.26), 0 0 2px rgba(0, 0, 0, 0.24);
+    --fl-shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.37), 0 2px 21px rgba(0, 0, 0, 0.3);
+    --fl-shadow-card: none;
+    --fl-scroll: rgba(255, 255, 255, 0.5442);
+    --fl-scroll-hover: rgba(255, 255, 255, 0.786);
+    --overlay: rgba(0, 0, 0, 0.5);
+    --accent-soft: var(--fl-accent-soft);
+    --surface-2: var(--fl-subtle-hover);
+  }
+}
+/* html má inline barvu od přepínače motivu (settings.js); proto !important */
+html:root:has(body.dark) { background: #202020 !important; }
+html:root:not(:has(body.dark)) { background: #f3f3f3 !important; }
+
+/* ── 2) Posuvníky (Windows 11: tenká čára, která se při najetí rozšíří) ─── */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: 14px; height: 14px; background: transparent; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  ::-webkit-scrollbar-thumb {
+    min-height: 44px; min-width: 44px; border-radius: 10px; background-color: var(--fl-scroll, rgba(0,0,0,.45));
+    background-clip: padding-box; border: 6px solid transparent;
+    transition: border-width var(--fl-t-base, 167ms) cubic-bezier(0, 0, 0, 1), background-color var(--fl-t-base, 167ms) linear;
+  }
+  ::-webkit-scrollbar:hover ::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb:hover { border-width: 4px; background-color: var(--fl-scroll-hover, rgba(0,0,0,.6)); }
+  ::-webkit-scrollbar-thumb:active { border-width: 4px; background-color: var(--fl-scroll-hover, rgba(0,0,0,.6)); }
+}
+@supports not selector(::-webkit-scrollbar) {
+  html:root body * { scrollbar-width: thin; scrollbar-color: var(--fl-scroll, rgba(0,0,0,.45)) transparent; }
+}
+html:root body.dark { color-scheme: dark; }
+html:root body:not(.dark) { color-scheme: light; }
+
+/* Specificita: starší pravidla v redesign.css (Apple) mají selektory s #id a desítkami :not(), proto je rodič záměrně těžký. */
+html:root:root:root:root:root:root:root:root:root body:not(#fl) {
+
+/* ── 3) Základ: písmo, výběr textu, zaostření z klávesnice ────────────── */
+  button, input, select, textarea { font-family: var(--fl-font); }
+  h1, h2, h3, .modal h2 { font-family: var(--fl-font-display); letter-spacing: 0; }
+  ::selection { background: color-mix(in srgb, var(--fl-accent) 28%, transparent); }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--fl-text); outline-offset: 2px; border-radius: 4px; transition: outline-offset var(--fl-t-fast) var(--fl-ease); }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, .field:focus-visible { outline: none; }
+  #app-screen { background: transparent; }
+  &.dark .app-body, &.dark .content-area, &.dark #content-area, &.dark .list-container, &.dark .projekt-overlay, &.dark .projekt-detail-body { background: transparent !important; }
+  &.dark .main-content { background: var(--fl-layer) !important; }
+  &.dark .sidebar, &.dark .right-sidebar { background: transparent !important; }
+  &.dark .right-sidebar { background: var(--fl-layer) !important; }
+  &.dark .topbar { background: transparent !important; }
+
+/* ── 5) Levý panel: NavigationView ──────────────────────────────────── */
+  .sidebar { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 8px 8px; overflow-x: hidden; }
+  .sidebar-logo { padding: 16px 12px 4px; font-family: var(--fl-font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--fl-text); }
+  .sidebar-logo .logo-rest { color: var(--fl-accent); }
+  .sidebar-profile { margin: 8px 0 12px !important; padding: 8px !important; gap: 10px; border-radius: var(--fl-r-ctl) !important; background: transparent !important; box-shadow: none !important; transition: background var(--fl-t-base) var(--fl-ease); }
+  .sidebar-profile:hover { background: var(--fl-subtle-hover) !important; }
+  .sidebar-profile-avatar { width: 32px; height: 32px; background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; font-weight: 600; font-size: 12px; }
+  .sidebar-profile-name { font-size: 14px; font-weight: 600; color: var(--fl-text); line-height: 18px; }
+  .sidebar-profile-role { font-size: 12px; color: var(--fl-text-2); line-height: 16px; letter-spacing: 0; text-transform: none; }
+  .sidebar-nav { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0; }
+  .sidebar-nav-item, .sidebar-action { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px !important; margin: 0 !important; border: 0 !important; border-radius: var(--fl-r-ctl) !important; background: transparent !important; box-shadow: none !important; color: var(--fl-text) !important; font-size: 14px; font-weight: 400; text-align: left; cursor: pointer; overflow: hidden; transition: background var(--fl-t-base) linear, color var(--fl-t-base) linear; }
+  .sidebar-nav-item svg, .sidebar-action svg { width: 16px; height: 16px; flex: none; stroke-width: 1.6; color: var(--fl-text); transition: color var(--fl-t-base) linear, transform var(--fl-t-slow) var(--fl-ease); }
+  .sidebar-nav-item:hover, .sidebar-action:hover { background: var(--fl-subtle-hover) !important; }
+  .sidebar-nav-item:active, .sidebar-action:active { background: var(--fl-subtle-press) !important; color: var(--fl-text-2) !important; }
+  .sidebar-nav-item:active svg { transform: scale(0.88); }
+  .sidebar-nav-item.active { background: var(--fl-subtle-hover) !important; font-weight: 600; }
+  .sidebar-nav-item.active svg { color: var(--fl-accent); }
+  .fl-pill { position: absolute; left: 0; top: 0; width: 3px; height: 16px; border-radius: 2px; background: var(--fl-accent); pointer-events: none; z-index: 2; transform: translateY(var(--fl-pill-y, 12px)); opacity: var(--fl-pill-o, 0); transition: transform var(--fl-t-slow) var(--fl-ease-decel), opacity var(--fl-t-base) linear; }
+  .sidebar-nav-item.active { box-shadow: none !important; }
+  .sidebar-divider { height: 1px !important; margin: 8px 4px !important; background: var(--fl-divider) !important; border: 0 !important; }
+  .sidebar-bottom { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding: 0; }
+  .sidebar-action[style*="EE220C"] { color: var(--fl-danger) !important; }
+  .sidebar-action[style*="EE220C"] svg { color: var(--fl-danger); }
+  .sidebar-action-sep { height: 1px; margin: 6px 4px; background: var(--fl-divider); }
+  .sidebar-collapse svg { transition: transform var(--fl-t-slow) var(--fl-ease); }
+  .sidebar.collapsed .sidebar-collapse svg { transform: rotate(180deg); }
+
+/* ── 12b) Přepínače voleb: segmentový ovladač a záložky ─────────────── */
+  .st-seg, .pj-seg, .prog-seg, .doc-filters, .acct-switch { display: inline-flex; gap: 2px; padding: 2px !important; margin-top: 16px; border-radius: var(--fl-r-ctl) !important; background: var(--fl-subtle-hover) !important; border: 0 !important; box-shadow: none !important; }
+  .st-seg button, .pj-seg button, .prog-seg button, .doc-filters button, .acct-switch button { position: relative; min-height: 28px; padding: 4px 16px !important; border: 0 !important; border-radius: 3px !important; background: transparent !important; color: var(--fl-text-2) !important; font-size: 14px !important; font-weight: 400 !important; cursor: pointer; transition: background var(--fl-t-base) var(--fl-ease), color var(--fl-t-base) linear, box-shadow var(--fl-t-base) linear; }
+  .st-seg button:hover, .pj-seg button:hover, .prog-seg button:hover, .doc-filters button:hover, .acct-switch button:hover { background: var(--fl-subtle-hover) !important; color: var(--fl-text) !important; }
+  .st-seg button.on, .pj-seg button.on, .prog-seg button.on, .doc-filters button.on, .acct-switch button.on, .doc-filters button.active, .acct-switch button.active { background: var(--fl-card) !important; color: var(--fl-text) !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14) !important; }
+  .pj-seg { margin: 16px 20px 0 !important; min-width: 0 !important; }
+
+/* ── 13) Tlačítka a pole ───────────────────────────────────────────── */
+  .modal-btn, .modal-btn-secondary, .projekt-card-btn, .projekt-wiki-btn, .detail-cancel-btn, .modal-skupina-btn, .logout-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-stroke-bottom) !important; border-radius: var(--fl-r-ctl) !important; background: var(--fl-ctl) !important; color: var(--fl-text) !important; font-size: 14px; font-weight: 400; line-height: 20px; box-shadow: none !important; cursor: pointer; transition: background var(--fl-t-fast) linear, color var(--fl-t-fast) linear; }
+  .modal-btn:hover, .modal-btn-secondary:hover, .projekt-card-btn:hover, .projekt-wiki-btn:hover, .detail-cancel-btn:hover, .modal-skupina-btn:hover { background: var(--fl-ctl-hover) !important; }
+  .modal-btn:active, .modal-btn-secondary:active, .projekt-card-btn:active, .projekt-wiki-btn:active, .detail-cancel-btn:active, .modal-skupina-btn:active { background: var(--fl-ctl-press) !important; color: var(--fl-text-2) !important; border-bottom-color: var(--fl-ctl-stroke) !important; }
+  .modal-btn:disabled, .modal-skupina-btn:disabled, .projekt-card-btn:disabled { color: var(--fl-text-dis) !important; background: var(--fl-subtle-press) !important; }
+  .modal-skupina-btn.selected { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; border-color: transparent !important; }
+  .modal-btn-ghost { background: transparent !important; border-color: transparent !important; }
+  .modal-btn-ghost:hover { background: var(--fl-subtle-hover) !important; }
+  .modal-btn-danger, .projekt-card-btn.danger, .multi-toolbar-btn.danger.filled { background: var(--fl-danger) !important; color: #fff !important; border-color: transparent !important; }
+  .projekt-wiki-btn.ai { color: var(--fl-accent-text) !important; }
+  .field, .detail-input, .acl-member-select, input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], input[type="time"], select, textarea { min-height: 32px; padding: 5px 10px; font-size: 14px; line-height: 20px; color: var(--fl-text); background: var(--fl-ctl) !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-strong) !important; border-radius: var(--fl-r-ctl) !important; box-shadow: none; transition: background var(--fl-t-base) linear, box-shadow var(--fl-t-base) var(--fl-ease), border-color var(--fl-t-base) linear; }
+  .field:hover, .detail-input:hover, input[type="text"]:hover, select:hover, textarea:hover { background: var(--fl-ctl-hover) !important; }
+  .field:focus, .detail-input:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="email"]:focus, input[type="password"]:focus, input[type="number"]:focus, input[type="date"]:focus, select:focus, textarea:focus { background: var(--fl-card) !important; border-bottom-color: var(--fl-accent) !important; box-shadow: inset 0 -1px 0 var(--fl-accent) !important; outline: none; }
+  select { appearance: none; -webkit-appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 4.2 6 8l3.8-3.8' fill='none' stroke='%23707070' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 10px center !important; background-size: 12px !important; }
+  &.dark select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 4.2 6 8l3.8-3.8' fill='none' stroke='%23c8c8c8' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
+  input::placeholder, textarea::placeholder { color: var(--fl-text-2); opacity: 1; }
+  input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 20px !important; height: 20px !important; min-height: 0; padding: 0; margin: 0; flex: none; display: inline-grid; place-content: center; border: 1px solid var(--fl-ctl-strong) !important; border-radius: 4px !important; background: var(--fl-ctl) !important; cursor: pointer; transition: background var(--fl-t-fast) linear, border-color var(--fl-t-fast) linear; box-shadow: none !important; }
+  input[type="checkbox"]::after { content: ""; width: 12px; height: 12px; background: var(--fl-on-accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3 4.9 8.8 9.6 3.4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3 4.9 8.8 9.6 3.4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; transform: scale(0); opacity: 0; transition: transform var(--fl-t-base) var(--fl-ease-decel), opacity var(--fl-t-fast) linear; }
+  input[type="checkbox"]:hover { background: var(--fl-ctl-hover) !important; }
+  input[type="checkbox"]:checked { background: var(--fl-accent) !important; border-color: var(--fl-accent) !important; }
+  input[type="checkbox"]:checked:hover { background: var(--fl-accent-hover) !important; }
+  input[type="checkbox"]:checked::after { transform: scale(1); opacity: 1; }
+  input[type="checkbox"]:disabled { opacity: 0.5; }
+  .list-item-checkbox, .list-header > div:first-child { display: grid; place-items: center; }
+  input[type="range"] { accent-color: var(--fl-accent); }
+
+/* ── 15) Nabídky (MenuFlyout) a dialogy (ContentDialog) ────────────── */
+  .context-menu, .desktop-profile-menu, .mobile-profile-menu { min-width: 220px; padding: 4px !important; border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke) !important; box-shadow: var(--fl-shadow-flyout) !important; animation: fl-flyout var(--fl-t-base) var(--fl-ease-decel) both; transform-origin: top left; }
+  .context-menu-item, .desktop-profile-menu-item { gap: 12px; min-height: 32px; padding: 6px 12px !important; margin: 2px 0; border-radius: var(--fl-r-ctl); font-size: 14px; color: var(--fl-text) !important; transition: background var(--fl-t-fast) linear; }
+  .context-menu-item svg, .desktop-profile-menu-item svg { width: 16px; height: 16px; stroke-width: 1.6; }
+  .context-menu-item:hover, .desktop-profile-menu-item:hover { background: var(--fl-subtle-hover) !important; }
+  .context-menu-item:active { background: var(--fl-subtle-press) !important; }
+  .context-menu-item.danger, .desktop-profile-menu-item.danger { color: var(--fl-danger) !important; }
+  .context-menu-sep, .desktop-profile-menu-sep { height: 1px; margin: 4px 0; background: var(--fl-divider) !important; border: 0 !important; }
+  .modal-overlay { background: var(--overlay) !important; animation: fl-fade var(--fl-t-base) linear both; }
+  .modal-overlay.active .modal { animation: fl-dialog var(--fl-t-slow) var(--fl-ease-decel) both; }
+  .modal, .login-card { border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke) !important; box-shadow: var(--fl-shadow-dialog) !important; padding: 24px; }
+  &.dark .modal { background: var(--fl-flyout) !important; }
+  .modal h2 { font-size: 20px; line-height: 28px; font-weight: 600; margin-bottom: 12px; color: var(--fl-text); }
+  .modal p, .modal-hint, .modal-note { font-size: 14px; color: var(--fl-text-2); }
+  .modal-section-title { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fl-text); }
+  .modal-option { border: 1px solid var(--fl-ctl-stroke) !important; border-radius: var(--fl-r-ctl) !important; background: var(--fl-ctl) !important; transition: background var(--fl-t-fast) linear; }
+  .modal-option:hover { background: var(--fl-ctl-hover) !important; }
+  .modal-option.selected { background: var(--fl-accent-soft) !important; border-color: var(--fl-accent) !important; }
+  .modal-list { border: 1px solid var(--fl-card-stroke) !important; border-radius: var(--fl-r-ctl); }
+  .modal-footer { gap: 8px; margin: 20px -24px -24px; padding: 24px; background: var(--fl-subtle-hover); border-top: 1px solid var(--fl-divider); border-radius: 0 0 var(--fl-r-overlay) var(--fl-r-overlay); justify-content: flex-end; }
+  .modal-footer .modal-btn { min-width: 96px; }
+  .move-folder-item { border-radius: var(--fl-r-ctl); border: 0 !important; transition: background var(--fl-t-fast) linear; }
+  .move-folder-item:hover { background: var(--fl-subtle-hover); }
+  .folder-tree-item { border-radius: var(--fl-r-ctl); transition: background var(--fl-t-fast) linear; }
+  .folder-tree-item:hover { background: var(--fl-subtle-hover); }
+  .bottom-sheet { border-radius: var(--fl-r-overlay) !important; }
+
+/* ── 15b) Dialogy, nabídky a pole z ui.js (tn-*) ─────────────────────── */
+  .tn-ov { background: rgba(0, 0, 0, 0) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transition: background var(--fl-t-base) linear !important; }
+  .tn-ov.tn-in-open { background: var(--overlay) !important; }
+  .tn-dlg { max-width: 440px; padding: 24px 24px 0 !important; border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke); box-shadow: var(--fl-shadow-dialog) !important; transition: opacity var(--fl-t-slow) var(--fl-ease-decel), transform var(--fl-t-slow) var(--fl-ease-decel) !important; }
+  .tn-dlg h2 { margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: 0; color: var(--fl-text); }
+  .tn-dlg p { font-size: 14px; line-height: 20px; color: var(--fl-text-2); }
+  .tn-in:focus { background: var(--fl-card) !important; border-bottom-color: var(--fl-accent) !important; box-shadow: inset 0 -1px 0 var(--fl-accent) !important; outline: none; }
+  .tn-in { background: var(--fl-ctl) !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-strong) !important; color: var(--fl-text); height: 32px !important; margin: 8px 0 24px !important; padding: 0 10px !important; font-size: 14px; border-radius: var(--fl-r-ctl) !important; }
+  .tn-actions { gap: 8px; margin: 0 -24px; padding: 24px; background: var(--fl-subtle-hover); border-top: 1px solid var(--fl-divider); border-radius: 0 0 var(--fl-r-overlay) var(--fl-r-overlay); }
+  .tn-btn { flex: 1; min-height: 32px !important; padding: 4px 12px !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-stroke-bottom) !important; border-radius: var(--fl-r-ctl) !important; background: var(--fl-ctl) !important; color: var(--fl-text) !important; font-size: 14px !important; font-weight: 400 !important; transition: background var(--fl-t-fast) linear, color var(--fl-t-fast) linear; }
+  .tn-btn:hover { filter: none; background: var(--fl-ctl-hover) !important; }
+  .tn-btn:active { transform: none; background: var(--fl-ctl-press) !important; color: var(--fl-text-2) !important; }
+  .tn-btn.tn-primary { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; border-color: rgba(255, 255, 255, 0.08) !important; border-bottom-color: rgba(0, 0, 0, 0.4) !important; font-weight: 400; }
+  .tn-btn.tn-primary:hover { background: var(--fl-accent-hover) !important; }
+  .tn-btn.tn-primary:active { background: var(--fl-accent-press) !important; }
+  .tn-btn.tn-danger { background: var(--fl-danger) !important; color: #fff !important; border-color: transparent !important; }
+  &.dark .tn-btn.tn-danger { color: #1a1a1a !important; }
+  .tn-menu { min-width: 240px; padding: 4px !important; border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke); box-shadow: var(--fl-shadow-flyout) !important; transform-origin: top left; }
+  &.dark .tn-menu { background: var(--fl-flyout) !important; }
+  .tn-menu.open { transition: opacity var(--fl-t-base) linear, transform var(--fl-t-base) var(--fl-ease-decel), visibility 0s !important; }
+  .tn-mi { min-height: 32px; margin: 2px 0; padding: 0 12px 0 8px !important; gap: 8px; border-radius: var(--fl-r-ctl) !important; font-size: 14px; }
+  .tn-menu.open .tn-mi { animation: fl-rise var(--fl-t-slow) var(--fl-ease-decel) both; animation-delay: calc(20ms + var(--i, 0) * 18ms); }
+  .tn-mi:hover, .tn-mi:focus-visible { background: var(--fl-subtle-hover) !important; }
+  .tn-mi:active { background: var(--fl-subtle-press) !important; }
+  .tn-mi-ic { width: 24px; height: 24px; border-radius: 4px; background: transparent !important; color: var(--fl-text) !important; }
+  .tn-mi-ic svg { width: 16px; height: 16px; stroke-width: 1.6; }
+  .tn-mi-danger, .tn-mi-danger .tn-mi-ic { color: var(--fl-danger) !important; }
+
+/* ── 15c) Nastavení: karty nastavení (SettingsCard), skupiny a podstránky ── */
+  .st-wrap { max-width: 800px; padding: 24px 32px 40px; }
+  .st-back { height: 32px; padding: 0 8px 0 4px; margin: 0 0 4px -4px; border: 0 !important; border-radius: var(--fl-r-ctl) !important; background: transparent !important; box-shadow: none !important; color: var(--fl-text-2) !important; font-size: 14px; transition: background var(--fl-t-fast) linear; }
+  .st-back:hover { background: var(--fl-subtle-hover) !important; color: var(--fl-text) !important; }
+  .st-title, h1.st-ptitle, .st-ptitle { margin: 4px 0 16px; font-family: var(--fl-font-display); font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: 0; color: var(--fl-text); }
+  h2.st-sec { margin: 24px 0 8px; padding: 0 2px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--fl-text); }
+  .st-hint, .st-lead { margin: 0 0 12px; font-size: 14px; color: var(--fl-text-2); }
+  .st-grp { padding: 0 !important; overflow: hidden; background: var(--fl-card) !important; }
+  .st-prof { margin-top: 0; min-height: 84px; padding: 16px 20px !important; gap: 16px; transition: background var(--fl-t-base) linear; }
+  button.st-prof { cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; }
+  button.st-prof:hover { background: var(--fl-ctl-hover) !important; }
+  .st-prof b { font-size: 20px; line-height: 28px; font-weight: 600; }
+  .st-av { width: 52px; height: 52px; background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; font-size: 18px; }
+  .st-nav { min-height: 56px; padding: 8px 16px; gap: 16px; font-size: 14px; background: transparent !important; transition: background var(--fl-t-fast) linear; }
+  button.st-nav:hover { background: var(--fl-subtle-hover) !important; }
+  button.st-nav:active { background: var(--fl-subtle-press) !important; }
+  .st-nav + .st-nav::before { left: 0; right: 0; background: var(--fl-divider); }
+  .st-nic { width: 32px; height: 32px; border-radius: var(--fl-r-ctl); background: transparent !important; color: var(--fl-text) !important; }
+  .st-nic svg { width: 20px; height: 20px; stroke-width: 1.6; }
+  .st-nl { font-size: 14px; }
+  .st-nsub, .st-nv { color: var(--fl-text-2); }
+  .st-nchev { color: var(--fl-text-2); opacity: 1; transition: transform var(--fl-t-base) var(--fl-ease); }
+  button.st-nav:hover .st-nchev { transform: translateX(3px); }
+  .st-card { background: var(--fl-card) !important; padding: 8px 20px 12px; }
+  .st-row { padding: 14px 0; border-color: var(--fl-divider); }
+  .st-name { font-size: 14px; font-weight: 600; }
+  .st-desc { font-size: 12px; color: var(--fl-text-2); }
+  .st-ic { border-radius: var(--fl-r-ctl) !important; transition: background var(--fl-t-fast) linear; }
+  .st-ic:hover:not(:disabled) { background: var(--fl-subtle-hover); }
+  .st-add { border-radius: var(--fl-r-ctl) !important; }
+  .st-anim > :not(.st-back) { animation: fl-rise var(--fl-t-slower) var(--fl-ease-decel) both; }
+  &.settings-page .topbar-center { display: none !important; }
+
+/* ── 16) Průběh nahrávání, načítání, přihlášení ────────────────────── */
+  .upload-progress-panel { padding: 0; overflow: hidden; box-shadow: var(--fl-shadow-flyout) !important; animation: fl-flyout var(--fl-t-slow) var(--fl-ease-decel) both; }
+  .upload-progress-header { padding: 12px 16px; font-weight: 600; background: transparent; }
+  .upload-progress-item { border-color: var(--fl-divider) !important; }
+  .upload-progress-bar-wrap { height: 3px; border-radius: 2px; background: var(--fl-subtle-hover); overflow: hidden; }
+  .upload-progress-bar { height: 100%; border-radius: 2px; background: var(--fl-accent) !important; transition: width var(--fl-t-slower) var(--fl-ease-decel); }
+  .upload-progress-status.done { color: var(--fl-ok); }
+  .upload-progress-status.active { color: var(--fl-accent-text); }
+  .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--fl-subtle-hover) !important; border-top-color: var(--fl-accent) !important; animation: fl-ring 0.9s cubic-bezier(0.4, 0.2, 0.2, 0.8) infinite !important; }
+  .skeleton, .skeleton-icon, .skeleton-text, .skeleton-text-short { border-radius: var(--fl-r-ctl); background: linear-gradient(90deg, var(--fl-subtle-hover) 25%, var(--fl-subtle-press) 50%, var(--fl-subtle-hover) 75%) !important; background-size: 200% 100% !important; animation: fl-shimmer 1.4s linear infinite !important; }
+  .splash { background: var(--fl-mica); }
+  .splash-logo { font-family: var(--fl-font-display); }
+  .splash-logo span { color: var(--fl-accent); }
+  body.login-page { background: radial-gradient(900px 600px at 20% 10%, rgba(0, 122, 255, 0.07), transparent 60%), radial-gradient(900px 600px at 90% 90%, rgba(150, 90, 170, 0.08), transparent 60%), var(--fl-mica); }
+  .login-card { width: 360px; padding: 40px 32px; text-align: left; background: var(--fl-flyout) !important; }
+  .login-card h1 { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: 0; }
+  .login-card p { color: var(--fl-text-2); }
+  .primary-btn { height: 40px; padding: 0 16px; border-radius: var(--fl-r-ctl) !important; font-size: 14px; }
+  .error { color: var(--fl-danger); }
+  .impersonate-banner { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; font-size: 13px; }
+  .impersonate-banner button { border-radius: var(--fl-r-ctl); }
+
+/* ── 17) Čtečky, prezentace, nastavení: společné prvky ─────────────── */
+  .pdf-btn, .pdf-tool-btn { border-radius: var(--fl-r-ctl) !important; transition: background var(--fl-t-fast) linear; }
+  .pdf-toolbar, .gdocs-toolbar { background: rgba(32, 32, 32, 0.92); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); }
+  .pdf-tool-btn.active { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; }
+}
+}
+/* ── 6) 10base: obsahová vrstva, karty, přepínače, tlačítka ──────────── */
+@media (min-width: 769px) {
+html:root:root:root:root:root:root:root:root:root body:not(#fl) {
+  main { margin-top: 8px; min-height: calc(100vh - 8px); background: var(--fl-layer) !important; border-top: 1px solid var(--fl-card-stroke); border-left: 1px solid var(--fl-card-stroke); border-top-left-radius: var(--fl-r-overlay); animation: fl-enter var(--fl-t-slower) var(--fl-ease-decel) both; }
+  header { display: none; }
+  .card, .event-card, .inv-card, .exp-card, .dashboard-card, .projekt-card, .projekt-sekce { background: var(--fl-card) !important; border: 1px solid var(--fl-card-stroke) !important; border-radius: var(--fl-r-card) !important; box-shadow: var(--fl-shadow-card) !important; transition: background var(--fl-t-base) linear, box-shadow var(--fl-t-base) linear, transform var(--fl-t-base) var(--fl-ease); animation: fl-rise var(--fl-t-slower) var(--fl-ease-decel) both; animation-delay: calc(min(var(--fl-i, 0), 8) * 40ms); }
+  .card:hover { background: var(--fl-ctl-hover) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important; }
+  .card.next, .event-card.main { border-left: 3px solid var(--fl-accent) !important; }
+  .card + .card { margin-top: 12px; }
+  .event-label, .section-title, .exp-group-title { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fl-text); }
+  .small, .notice { color: var(--fl-text-2); }
+  .days-badge { padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--fl-text-2); background: var(--fl-subtle-hover) !important; }
+  .view-title, h2.view-title { font-family: var(--fl-font-display); font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: 0; }
+  .nx-name, .event-title { font-family: var(--fl-font-display); font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: 0; }
+  .nx-when { color: var(--fl-text-2); }
+  .st-seg, .prog-seg, .acct-switch, .doc-filters, .hm-seg, .ev-seg, .detail-tabs { border-radius: var(--fl-r-ctl) !important; }
+  .ev-seg { padding: 2px; gap: 2px; background: var(--fl-subtle-hover) !important; box-shadow: none !important; }
+  .ev-seg::before { top: 2px; left: 2px; height: 28px; border-radius: 3px !important; background: var(--fl-accent) !important; transition: transform var(--fl-t-slow) var(--fl-ease-decel), width var(--fl-t-slow) var(--fl-ease-decel); }
+  .ev-segb { height: 28px; min-height: 28px !important; border-radius: 3px !important; font-size: 14px !important; font-weight: 400 !important; }
+  .ev-segb.on { color: var(--fl-on-accent) !important; font-weight: 600 !important; }
+  .month-slider { border-radius: var(--fl-r-ctl) !important; background: var(--fl-subtle-hover) !important; box-shadow: none !important; }
+  .ms-item { font-size: 14px; color: var(--fl-text-2); transition: color var(--fl-t-base) linear; }
+  .ms-item.on, .ms-item.active { color: var(--fl-text); font-weight: 600; }
+  .btn-group button, .btn-info, .btn-secondary, .btn-neutral, .btn-add, .btn-card-link, .ar-btn, .btn-primary, .btn-success, .btn-danger { min-height: 32px; padding: 4px 14px; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-stroke-bottom) !important; border-radius: var(--fl-r-ctl) !important; background: var(--fl-ctl) !important; color: var(--fl-text) !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px; box-shadow: none !important; transition: background var(--fl-t-fast) linear, color var(--fl-t-fast) linear; }
+  .btn-group button:hover, .btn-info:hover, .btn-secondary:hover, .btn-neutral:hover, .btn-add:hover, .btn-card-link:hover, .ar-btn:hover { background: var(--fl-ctl-hover) !important; }
+  .btn-group button:active, .btn-info:active, .btn-secondary:active, .btn-neutral:active, .btn-add:active, .btn-card-link:active, .ar-btn:active { background: var(--fl-ctl-press) !important; color: var(--fl-text-2) !important; }
+  .btn-primary, .ar-primary, .btn-group button[onclick*="save"], .btn-success { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; border-color: rgba(255, 255, 255, 0.08) !important; border-bottom-color: rgba(0, 0, 0, 0.4) !important; }
+  .btn-primary:hover, .ar-primary:hover, .btn-success:hover { background: var(--fl-accent-hover) !important; }
+  .btn-danger { color: var(--fl-danger) !important; }
+  .btn-danger:hover { background: var(--fl-danger-soft) !important; }
+  .btn-card-link { color: var(--fl-accent-text) !important; }
+  .modal-overlay, .modal-backdrop { background: var(--overlay) !important; animation: fl-fade var(--fl-t-base) linear both; }
+  .modal-content, .modal { border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke) !important; box-shadow: var(--fl-shadow-dialog) !important; animation: fl-dialog var(--fl-t-slow) var(--fl-ease-decel) both; }
+  .modal-close, .sheet-x, .ar-x { width: 32px !important; height: 32px !important; border-radius: var(--fl-r-ctl) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--fl-text-2) !important; }
+  .modal-close:hover, .sheet-x:hover, .ar-x:hover { background: var(--fl-subtle-hover) !important; }
+  .toast { border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; color: var(--fl-text) !important; backdrop-filter: blur(30px); border: 1px solid var(--fl-flyout-stroke); box-shadow: var(--fl-shadow-flyout) !important; animation: fl-flyout var(--fl-t-base) var(--fl-ease-decel) both; }
+  .profile-menu, .pmenu { border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke) !important; box-shadow: var(--fl-shadow-flyout) !important; }
+  .profile-menu-item, .pm-item { border-radius: var(--fl-r-ctl); }
+  .profile-menu-item:hover, .pm-item:hover { background: var(--fl-subtle-hover) !important; }
+  .accordion-btn { border-radius: var(--fl-r-ctl); }
+  .month-slider { height: 32px; }
+  .month-slider::before { top: 2px; bottom: 2px; border-radius: 3px !important; background: var(--fl-card) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14) !important; }
+  .ms-item { font-size: 14px !important; }
+  [style*="color:#007aff"] { color: var(--fl-accent-text) !important; }
+  [style*="text-transform:uppercase"] { text-transform: none !important; letter-spacing: 0 !important; }
+  .sidebar-action[style*="ff3b30"], .sidebar-action[style*="ff3b30"] svg { color: var(--fl-danger) !important; }
+  .sidebar-action[onclick*="discord"], .sidebar-action[onclick*="calendar"], .sidebar-action[onclick*="drive.google"] { color: var(--fl-text) !important; }
+  .st-sec, h2.st-sec, h3.st-sec { font-size: 14px !important; line-height: 20px; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--fl-text) !important; margin: 24px 0 8px; }
+  table th { font-size: 12px; font-weight: 600; color: var(--fl-text-2); text-transform: none; letter-spacing: 0; }
+}
+}
+
+
+/* ── 18) Pohyb ────────────────────────────────────────────────────────
+   Fluent motion: 83 / 167 / 250 / 333 ms, zpomalující křivka; vstupy prvků jsou posun 12–24 px s průhledností.      */
+@keyframes fl-enter  { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes fl-rise   { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes fl-fade   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fl-flyout { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes fl-dialog { from { opacity: 0; transform: scale(0.94) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fl-pane   { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes fl-ring   { to { transform: rotate(360deg); } }
+@keyframes fl-shimmer { to { background-position: -200% 0; } }
+
+/* zvýraznění pod kurzorem (Reveal): fluent.js nastavuje --mx / --my */
+@media (min-width: 769px) and (hover: hover) {
+  html:root:root:root:root:root:root:root:root:root:root body:not(#fl) .fl-reveal.fl-reveal { background-image: radial-gradient(120px circle at var(--mx, -200px) var(--my, -200px), color-mix(in srgb, var(--fl-text) 7%, transparent), transparent 70%) !important; }
+  html:root:root:root:root:root:root:root:root:root:root body:not(#fl) .fl-reveal.fl-card.fl-card { background-image: radial-gradient(220px circle at var(--mx, -400px) var(--my, -400px), color-mix(in srgb, var(--fl-accent) 7%, transparent), transparent 70%) !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body *, html:root body *::before, html:root body *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}
