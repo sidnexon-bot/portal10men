@@ -3,6 +3,9 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.0.1 (28. 11. 2026)
+- Přehled, karta Úkoly, záložka Všechny: klasické úkoly sboru mají stejný vzhled jako marketingové úkoly. Skutečný checkbox, tučný název, podřádek „Úkol sboru · termín“ s červeným „po termínu“ a zodpovědná osoba na vlastním řádku. Administrátor může úkol odškrtnout přímo checkboxem, ostatním je checkbox neaktivní. Výběr úkolu pro Upravit / Smazat zůstává.
+
 ## 4.22.0 (28. 11. 2026)
 - Profilová kolečka členů s iniciálami (křestní jméno a příjmení) v barvě aplikace: u jmen v docházce detailu akce, v okně Odškrtnout docházku, u zodpovědných osob v úkolech a v Kontaktech. Profilové fotografie z Google účtu zatím nejsou.
 

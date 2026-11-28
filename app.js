@@ -1460,17 +1460,21 @@ function ukolyVsechnyHtml(todos, mkAll){
             const done       = t.done === true
             const isSelected = MEMBER_ROLE === "ADMIN" && TODO_SELECTED === t.id
             const border     = idx < todos.length - 1 ? "border-bottom:1px solid var(--card-border);" : ""
+            const myToday    = new Date().toLocaleDateString("sv-SE")
+            const late       = !done && t.deadline && t.deadline < myToday
+            const isAdmin    = MEMBER_ROLE === "ADMIN"
+            const sub        = ["Úkol sboru", t.deadline ? formatDate(t.deadline) : ""].filter(Boolean).map(escapeHtml).join(" · ")
             return `<div
-              style="padding:14px 16px;${border}cursor:${MEMBER_ROLE === "ADMIN" ? "pointer" : "default"}${isSelected ? ";background:var(--card-selected)" : ""}"
-              onclick="${MEMBER_ROLE === "ADMIN" ? "selectTodo('" + jsArg(t.id) + "')" : ""}"
+              style="padding:12px 16px;${border}cursor:${isAdmin ? "pointer" : "default"}${isSelected ? ";background:var(--card-selected)" : ""}"
+              onclick="${isAdmin ? "selectTodo('" + jsArg(t.id) + "')" : ""}"
             >
-              <div style="display:flex;align-items:center;gap:10px">
-                <div style="width:22px;height:22px;border-radius:6px;border:2px solid ${done ? "#34c759" : "#c7c7cc"};background:${done ? "#34c759" : "transparent"};display:flex;align-items:center;justify-content:center;flex-shrink:0">
-                  ${done ? `<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#fff;fill:none;stroke-width:3"><path d="M5 13l4 4L19 7"/></svg>` : ""}
+              <div style="display:flex;align-items:flex-start;gap:10px">
+                <input type="checkbox" ${done ? "checked" : ""} ${isAdmin ? "" : "disabled"} aria-label="Hotovo: ${escapeHtml(t.text)}" onclick="event.stopPropagation()" onchange="toggleTodo('${jsArg(t.id)}',this.checked)" style="width:auto;margin-top:3px">
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:14px;font-weight:600;${done ? "text-decoration:line-through;color:var(--muted)" : ""}">${escapeHtml(t.text)}</div>
+                  <div class="small">${sub}${late ? ` · <span style="color:#ff3b30;font-weight:600">po termínu</span>` : ""}</div>
+                  ${t.assignee ? `<div class="small av-line" style="${isMine(t.assignee) ? "color:var(--blue,#007aff);font-weight:600" : ""}">${avHtml(t.assignee.name, "s")}${escapeHtml(assigneeLabel(t.assignee))}</div>` : ""}
                 </div>
-                <span style="flex:1;font-size:14px;${done ? "text-decoration:line-through;color:var(--muted)" : ""}">${escapeHtml(t.text)}</span>
-                ${t.assignee ? `<span class="small av-line" style="${isMine(t.assignee) ? "color:var(--blue,#007aff);font-weight:600" : ""}">${avHtml(t.assignee.name, "s")}${escapeHtml(assigneeLabel(t.assignee))}</span>` : ""}
-                ${t.deadline ? `<span class="small">${formatDate(t.deadline)}</span>` : ""}
                 ${isSelected ? `<div style="color:#007aff;font-size:20px">✓</div>` : ""}
               </div>
               ${isSelected ? `
