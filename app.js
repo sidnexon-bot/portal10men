@@ -235,6 +235,13 @@ function getInitials(name){
 // Profilové fotky z Google účtů (jméno člena → adresa). Bez fotky nebo při chybě načtení zůstanou iniciály.
 let AV_PHOTOS = {}
 const photoKey = email => String(email || "").toLowerCase().replace(/\./g, "_").replace(/@/g, "_")
+// Google bez nahrané fotky dává účtu vygenerovaný avatar (písmeno na barevném pozadí, malé PNG): ten za fotku nepovažujeme
+async function isDefaultAvatar(url){
+  try{
+    const b = await (await fetch(url)).blob()
+    return b.type === "image/png" && b.size < 3000
+  }catch(e){ return false }
+}
 async function loadMemberPhotos(members){
   try{
     const mine = JSON.parse(localStorage.getItem("10base_user") || "null")?.photoURL || ""
@@ -245,8 +252,13 @@ async function loadMemberPhotos(members){
       if(m.NAME && typeof u === "string" && /^https:\/\//.test(u)) map[m.NAME.trim()] = u
     })
     if(mine && /^https:\/\//.test(mine) && photos[photoKey(MEMBER_EMAIL)] !== mine){
-      map[(MEMBER_NAME || "").trim()] = mine
-      api("savememberphoto", {email: MEMBER_EMAIL, url: mine}).catch(() => {})
+      if(await isDefaultAvatar(mine)){
+        delete map[(MEMBER_NAME || "").trim()]
+        if(photos[photoKey(MEMBER_EMAIL)]) api("savememberphoto", {email: MEMBER_EMAIL, url: ""}).catch(() => {})
+      }else{
+        map[(MEMBER_NAME || "").trim()] = mine
+        api("savememberphoto", {email: MEMBER_EMAIL, url: mine}).catch(() => {})
+      }
     }
     AV_PHOTOS = map
   }catch(e){ /* bez fotek zůstanou iniciály */ }

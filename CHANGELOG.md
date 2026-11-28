@@ -3,6 +3,10 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.1.1 (28. 11. 2026)
+- Profilová kolečka: výchozí avatar Google (písmeno na barevném pozadí u účtů bez nahrané fotky) se za fotku nepovažuje, takže se u těchto členů zobrazí iniciály. Odstraní se i dřív uložený.
+- Průhledná fotka už nenechává prosvítat iniciály, má bílý podklad.
+
 ## 5.1.0 (28. 11. 2026)
 - Profilová kolečka členů ukazují profilovou fotku z Google účtu místo iniciál: v úkolech na Přehledu, u To-do a docházky v detailu akce, v okně Odškrtnout docházku a v Kontaktech (seznam i detail). Bez fotky nebo při chybě načtení zůstanou iniciály.
 - Adresy fotek jsou v novém uzlu databáze /memberPhotos (čtou členové, každý zapisuje jen svou, hodnota musí být https://). Aplikace při startu uloží fotku přihlášeného člena, takže se odkaz sám obnoví. Pravidla jsou v database.rules.json.

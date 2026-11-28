@@ -118,6 +118,7 @@ async function getMemberPhotos(){
 }
 async function saveMyPhoto(params){
   const url = String(params.url || "")
+  if(params.email && !url) return await dbRemove("/memberPhotos/" + photoKey(params.email))
   if(!params.email || !/^https:\/\//.test(url)) return {status: "skip"}
   return await dbSet("/memberPhotos/" + photoKey(params.email), url)
 }
