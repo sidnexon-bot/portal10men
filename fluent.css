@@ -350,10 +350,20 @@ html:root:root:root:root:root:root:root:root:root body:not(#fl) {
 html:root:root:root:root:root:root:root:root:root body:not(#fl) {
   main { margin-top: 8px; min-height: calc(100vh - 8px); background: var(--fl-layer) !important; border-top: 1px solid var(--fl-card-stroke); border-left: 1px solid var(--fl-card-stroke); border-top-left-radius: var(--fl-r-overlay); animation: fl-enter var(--fl-t-slower) var(--fl-ease-decel) both; }
   header { display: none; }
-  .card, .event-card, .inv-card, .exp-card, .dashboard-card, .projekt-card, .projekt-sekce { background: var(--fl-card) !important; border: 1px solid var(--fl-card-stroke) !important; border-radius: var(--fl-r-card) !important; box-shadow: var(--fl-shadow-card) !important; transition: background var(--fl-t-base) linear, box-shadow var(--fl-t-base) linear, transform var(--fl-t-base) var(--fl-ease); animation: fl-rise var(--fl-t-slower) var(--fl-ease-decel) both; animation-delay: calc(min(var(--fl-i, 0), 8) * 40ms); }
-  .card:hover { background: var(--fl-ctl-hover) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important; }
-  .card.next, .event-card.main { border-left: 3px solid var(--fl-accent) !important; }
-  .card + .card { margin-top: 12px; }
+  /* Rozložení bez karet: obsah leží přímo na vrstvě, sekce dělí nadpis, mezera a tenká čára, položky jsou řádky */
+  main { padding: 36px clamp(28px, 4.5vw, 72px) 64px !important; }
+  main .card, main .event-card, main .swipe-card, main #detail-panel { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; animation: none; }
+  main .card:hover { background: transparent !important; box-shadow: none !important; }
+  main .card + .card, main .card + .btn-group { margin-top: 32px !important; padding-top: 24px !important; border-top: 1px solid var(--fl-divider) !important; }
+  main .card > div, main .card > p { padding-left: 0 !important; padding-right: 0 !important; }
+  main .card > div[style*="padding:0"] { padding-top: 0 !important; }
+  main .card > div, main .card > p { padding-left: 0 !important; padding-right: 0 !important; }
+  main .event-label { margin-bottom: 12px; font-size: 16px; line-height: 22px; }
+  main .btn-group { margin-bottom: 0; }
+  main > div[style*="grid-template-columns:1fr 1fr"] { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) !important; gap: 64px !important; }
+  main > div[style*="grid-template-columns:1fr 1fr"] > div > .card + .card { margin-top: 36px !important; padding-top: 28px !important; }
+  .info-row { padding: 10px 0; border-bottom: 1px solid var(--fl-divider) !important; }
+  .info-label { color: var(--fl-text-2); }
   .event-label, .section-title, .exp-group-title { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fl-text); }
   .small, .notice { color: var(--fl-text-2); }
   .days-badge { padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--fl-text-2); background: var(--fl-subtle-hover) !important; }
@@ -395,6 +405,51 @@ html:root:root:root:root:root:root:root:root:root body:not(#fl) {
   .st-sec, h2.st-sec, h3.st-sec { font-size: 14px !important; line-height: 20px; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--fl-text) !important; margin: 24px 0 8px; }
   table th { font-size: 12px; font-weight: 600; color: var(--fl-text-2); text-transform: none; letter-spacing: 0; }
   div.field, label.field, div.field:hover, div.field:focus-within { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0; min-height: 0; }
+  /* Akce: seznam vlevo, detail vpravo (třída fl-split nastavuje fluent.js od 1025 px) */
+  &.fl-split main:has(> .events-layout) { padding: 0 !important; height: calc(100vh - 8px); overflow: hidden; min-height: 0; }
+  &.fl-split .events-layout { display: grid !important; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr) !important; gap: 0 !important; align-items: stretch !important; max-width: none !important; margin: 0 !important; height: 100%; }
+  &.fl-split #events-list { overflow-y: auto; padding: 28px 12px 40px 20px; border-right: 1px solid var(--fl-divider); }
+  &.fl-split #events-list > div[style*="max-width:560px"], &.fl-split #detail-panel-slot > div[style*="max-width:560px"] { max-width: none !important; margin: 0 !important; }
+  &.fl-split #detail-panel-slot { position: static !important; max-height: none !important; overflow-y: auto; padding: 32px clamp(28px, 4vw, 64px) 56px; animation: fl-pane var(--fl-t-slower) var(--fl-ease-decel) both; }
+  &.fl-split #detail-panel-slot:empty { display: block !important; }
+  &.fl-split #detail-panel-slot:empty::before { content: "Vyber akci ze seznamu"; display: block; margin-top: 30vh; text-align: center; color: var(--fl-text-3); }
+  &.fl-split #edit-panel-slot:empty { display: none !important; }
+  &.fl-split #detail-panel-slot button[onclick="renderEvents()"] { display: none; }
+  &.fl-split #detail-panel-slot h2 { font-family: var(--fl-font-display); font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: 0; margin: 0 0 12px !important; }
+  &.fl-split #events-list .btn-group { margin: 0 8px 14px !important; }
+  &.fl-split #events-list .month-slider { margin: 0 8px 12px; }
+  &.fl-split .swipe-wrapper { margin: 0; overflow: visible; opacity: 1; }
+  &.fl-split .swipe-bg { display: none; }
+  &.fl-split .swipe-card { position: relative; display: block; padding: 10px 12px 10px 16px !important; border-radius: var(--fl-r-ctl) !important; cursor: pointer; transition: background var(--fl-t-fast) linear; transform: none !important; }
+  &.fl-split .swipe-card[style*="border-left"] { border-left: 0 !important; }
+  &.fl-split .swipe-card::before { content: ""; position: absolute; left: 4px; top: 50%; width: 3px; height: 18px; margin-top: -9px; border-radius: 2px; background: var(--fl-accent); transform: scaleY(0); transition: transform var(--fl-t-base) var(--fl-ease-decel); }
+  &.fl-split .swipe-card:hover { background: var(--fl-subtle-hover) !important; }
+  &.fl-split .swipe-card:active { background: var(--fl-subtle-press) !important; }
+  &.fl-split .swipe-card.sel { background: var(--fl-subtle-hover) !important; }
+  &.fl-split .swipe-card.sel::before { transform: scaleY(1); }
+  &.fl-split .swipe-card b { font-size: 14px; font-weight: 600; }
+  &.fl-split .swipe-card + *, &.fl-split .swipe-wrapper + .swipe-wrapper { margin-top: 2px; }
+  /* Přehled: pracovní plocha. Nahoře nejbližší akce v jednom pruhu, pod ní tři sloupce, dole docházka a kontakty */
+  .dash-hero { margin-bottom: 8px; }
+  .dash-hero .nx { display: grid !important; grid-template-columns: minmax(0, 1.4fr) minmax(200px, 0.8fr) minmax(280px, 1fr); grid-template-areas: "lab lab lab" "head att rsvp" "when att btns"; column-gap: 56px; row-gap: 6px; align-items: center; cursor: pointer; }
+  .dash-hero .nx .event-label { grid-area: lab; }
+  .dash-hero .nx-head { grid-area: head; align-self: end; justify-content: flex-start !important; gap: 14px !important; }
+  .dash-hero .nx-name { font-size: 32px !important; line-height: 40px !important; font-weight: 600; }
+  .dash-hero .nx-when { grid-area: when; align-self: start; font-size: 14px; line-height: 22px; margin: 0 !important; }
+  .dash-hero .nx-att { grid-area: att; margin: 0 !important; }
+  .dash-hero #nxRsvp { grid-area: rsvp; align-self: end; margin: 0 !important; }
+  .dash-hero .nx .btn-group { grid-area: btns; align-self: start; margin-top: 8px !important; }
+  .dash-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 56px; align-items: start; margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--fl-divider); }
+  .dash-trio .dash-c > .card:first-child { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
+  .dash-trio .event-label { margin-bottom: 8px; }
+  main .card:has(> div[onclick^="openContactModal"]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); column-gap: 40px; }
+  main .card:has(> div[onclick^="openContactModal"]) > .event-label { grid-column: 1 / -1; }
+  main .card:has(> div[onclick^="openContactModal"]) > div[onclick] { border-radius: var(--fl-r-ctl); padding: 8px !important; transition: background var(--fl-t-fast) linear; }
+  main .card:has(> div[onclick^="openContactModal"]) > div[onclick]:hover { background: var(--fl-subtle-hover); }
+  .dash-c { min-width: 0; }
+  .dash-trio .dash-c > .card > :first-child { margin-top: 0 !important; padding-top: 0 !important; }
+  .dash-trio .btn-group { display: flex; justify-content: flex-start; }
+  .dash-trio .btn-group button { flex: 0 0 auto !important; width: auto !important; }
 }
 }
 

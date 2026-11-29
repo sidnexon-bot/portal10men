@@ -53,6 +53,8 @@
   }
 
   function start() {
+    /* počítač: Akce jako seznam + detail (app.js čte třídu při kreslení); hodnota se určí jednou při načtení, stejně jako isDesktop v app.js */
+    if (window.innerWidth >= 1025) document.body.classList.add("fl-split");
     watchTabs();
     var area = document.querySelector("main") || document.getElementById("content-area");
     if (area) { stagger(area); new MutationObserver(function () { stagger(area); }).observe(area, { childList: true, subtree: true }); }

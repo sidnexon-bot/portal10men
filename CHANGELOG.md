@@ -4,6 +4,7 @@ Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se oz
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
 ## 5.3.0 (29. 11. 2026)
+- Počítač (od šířky 1025 px): obsah bez karet, rozložený pro velkou plochu. Akce jsou seznam vlevo a detail vpravo (detail se otevírá vedle seznamu, výběr se pamatuje a po otevření záložky se ukáže nejbližší akce). Přehled je pracovní plocha: nahoře nejbližší akce přes celou šířku s odpovědí, pod ní Úkoly, Aktuality a Nadcházející akce vedle sebe, dole docházka skupiny a kontakty ve sloupcích. Sekce dělí nadpisy a tenké čáry, položky jsou řádky.
 - Počítač (od šířky 769 px): vzhled ve stylu Microsoft Fluent (Windows 11, WinUI 3) s modrým akcentem. Mica pozadí, obsahová vrstva se zaobleným rohem, levý panel jako NavigationView s plynule se posouvajícím indikátorem, karty, přepínače voleb, tlačítka, pole a zaškrtávátka, nabídky a dialogy s rozostřením, Nastavení jako karty nastavení. Světlý i tmavý režim.
 - Písmo Segoe UI Variable, záloha Selawik (Microsoft, SIL OFL; soubory ve fonts/). Tenké posuvníky jako ve Windows 11, animace podle Fluent (náběh, zvýraznění pod kurzorem, stisk), vypnou se při omezeném pohybu.
 - Telefon a tablet beze změny. Vypnutí: odebrat fluent.css a fluent.js z index.html.

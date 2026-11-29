@@ -423,6 +423,20 @@ function setError(msg){
   container().innerHTML = "<p class='notice'>" + escapeHtml(msg) + "</p>"
 }
 
+// Počítač (třída fl-split z fluent.js): Akce jsou seznam vlevo a detail vpravo, detail se kreslí do pravého panelu
+// a seznam zůstává. Jinde (telefon, tablet, Fluent vypnutý) se detail kreslí na celou plochu jako dřív.
+const evSplit = () => document.body.classList.contains("fl-split")
+const evPane = () => (evSplit() && document.getElementById("detail-panel-slot")) || container()
+async function evEnsureSplit(){
+  if(!evSplit() || document.getElementById("detail-panel-slot")) return
+  setActiveTab("events")   // vykreslí seznam akcí
+  for(let i = 0; i < 80 && !document.getElementById("detail-panel-slot"); i++) await new Promise(r => setTimeout(r, 50))
+}
+function evMarkSelected(id){
+  document.querySelectorAll(".swipe-card.sel").forEach(c => c.classList.remove("sel"))
+  if(id) document.querySelector(`.swipe-card[data-id="${CSS.escape(String(id))}"]`)?.classList.add("sel")
+}
+
 function setActiveTab(name){
 if(name !== "settings") window.__prevTab = name
 ACTIVE_TAB = name
@@ -1385,6 +1399,11 @@ async function renderDashboard(){
 
    if(!order.length){
      html = `<div class="card"><p class="notice">Přehled je prázdný. Karty přidáš v <a href="#" onclick="openSettings();return false">Nastavení</a>.</p></div>`
+   }else if(evSplit() && isDesktop && window.tenSettings?.isDefaultDash()){
+     // počítač s novým vzhledem: nahoře nejbližší akce přes celou šířku, pod ní tři sloupce, dole docházka a kontakty
+     html += `<div class="dash-hero">${nearestEventHtml}</div>`
+     html += `<div class="dash-trio"><div class="dash-c">${todosHtml}</div><div class="dash-c">${aktualityHtml}</div><div class="dash-c">${springHtml}${autumnHtml}</div></div>`
+     html += DASH.heatmap + DASH.contacts
    }else if(isDesktop && window.tenSettings?.isDefaultDash()){
      // výchozí Přehled: rozložení beze změny
      // dva nezávislé sloupce, aby pod nižší kartou nevznikala mezera
@@ -1812,7 +1831,7 @@ async function renderEvents(){
       html += "<p class='notice'>Žádné akce v tomto měsíci</p>"
       if(isDesktop){
         container().innerHTML = `<div class="events-layout" id="events-layout">
-          <div id="events-list">${html}</div>
+          <div id="events-list">${html}${isDesktop ? "</div>" : ""}</div>
           <div id="detail-panel-slot"></div>
           <div id="edit-panel-slot"></div>
         </div>`
@@ -1902,7 +1921,7 @@ if(pastEvents.length){
 
     if(isDesktop){
       container().innerHTML = `<div class="events-layout" id="events-layout">
-        <div id="events-list">${html}</div>
+        <div id="events-list">${html}${isDesktop ? "</div>" : ""}</div>
         <div id="detail-panel-slot" style="position:sticky;top:40px"></div>
         <div id="edit-panel-slot" style="position:sticky;top:40px"></div>
       </div>`
@@ -1915,6 +1934,13 @@ if(pastEvents.length){
       addSwipe(card, id)
     })
      restoreScroll(scroll)
+
+    // počítač: vpravo se hned ukáže vybraná (naposledy otevřená, jinak nejbližší) akce
+    if(evSplit()){
+      const known = id => id && visibleEvents.some(e => e.ID === id)
+      const pick = known(window.ACTIVE_EVENT_ID) ? window.ACTIVE_EVENT_ID : (nextEvent ? nextEvent.ID : "")
+      if(pick) openEvent(pick)
+    }
 
   }catch(err){
     setError("Chyba při načítání akcí: " + (err?.message || err))
@@ -3468,7 +3494,11 @@ async function openEvent(id){
   const keepScroll = refreshing ? saveScroll() : 0
   ACTIVE_DETAIL_ID = id
 
-  if(!refreshing) setLoading()
+  await evEnsureSplit()
+  if(!refreshing){
+    if(evSplit() && document.getElementById("detail-panel-slot")) document.getElementById("detail-panel-slot").innerHTML = `<div class="skeleton-card"><div class="skeleton skeleton-line tall"></div><div class="skeleton skeleton-line medium"></div><div class="skeleton skeleton-line short"></div></div>`
+    else setLoading()
+  }
 
   try{
     const data       = await cachedApi("eventdetail", {id})
@@ -3795,8 +3825,9 @@ async function openEvent(id){
           const paneHtml = panes.map(p => `<div class="evd-pane${p[0] === window.EVD_TAB ? " on" : ""}" data-k="${p[0]}">${p[0] === "info" ? rsvpCard : ""}${p[2]}</div>`).join("")
           html = `${headHtml || ""}<div class="evd">${tabs}${paneHtml}</div>${parts.admin || ""}`
         }
-        container().innerHTML = html
-        evSegObserve(container())
+        evPane().innerHTML = html
+        evSegObserve(evPane())
+        evMarkSelected(id)
 
     if(refreshing){
       keepOpen.forEach(key => {
@@ -3814,7 +3845,8 @@ async function openEvent(id){
     saveState()
 
   }catch(err){
-    setError("Chyba při načítání akce: " + (err?.message || err))
+    if(evSplit() && document.getElementById("detail-panel-slot")) document.getElementById("detail-panel-slot").innerHTML = "<p class='notice'>" + escapeHtml("Chyba při načítání akce: " + (err?.message || err)) + "</p>"
+    else setError("Chyba při načítání akce: " + (err?.message || err))
   }
 
 }
