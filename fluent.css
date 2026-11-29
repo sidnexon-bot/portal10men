@@ -619,9 +619,37 @@ html:root:root:root:root:root:root:root:root:root body:not(#fl) {
   .dash-side > .card + .card { margin-top: 28px !important; padding-top: 22px !important; border-top: 1px solid var(--fl-divider) !important; }
   .dash-main > .card { margin-top: 36px !important; padding-top: 24px !important; border-top: 1px solid var(--fl-divider) !important; }
   .dash-main .dash-hero { margin-bottom: 0; }
-  .dash-hero .nx { grid-template-columns: minmax(0, 1.3fr) minmax(170px, 0.8fr) minmax(240px, 1fr); column-gap: 32px; }
+  .dash-hero .nx { grid-template-columns: minmax(0, 1.3fr) auto minmax(240px, 1fr); column-gap: 32px; }
   .dash-hero .nx-name { font-size: 26px !important; line-height: 34px !important; }
   .dash-main .month-slider { display: block; width: 360px; max-width: 100%; margin: 0 0 12px; }
+
+  /* široké obrazovky: dělené plochy na celou šířku (style.css jinak středí každé dítě <main> na 1200 px), obsah Přehledu na čitelnou šířku */
+  &.fl-split main > .dash-ws, &.fl-split main > .tbl-page, &.fl-split main > .en-layout, &.fl-split main > .st-two, &.fl-split main > .pay-layout { max-width: none; margin: 0; }
+  .dash-main { container-type: inline-size; }
+  .dash-main > * { max-width: 1080px; margin-left: auto; margin-right: auto; }
+  .dash-main > .card { margin-left: auto !important; margin-right: auto !important; }
+  @media (max-width: 1500px) {
+    .dash-ws { grid-template-columns: minmax(0, 1fr) 300px; }
+    .dash-main { padding: 28px 24px 48px; }
+    .dash-side { padding: 24px 20px 48px; }
+  }
+  .hm-ev { min-width: 150px; padding-right: 10px !important; }
+  /* nejbližší akce podle šířky hlavní části, ne okna: název dostane celý řádek, odpověď a docházka se dají pod něj */
+  @container (max-width: 860px) {
+    .dash-hero .nx { grid-template-columns: auto minmax(0, 1fr) !important; grid-template-areas: "lab lab" "head head" "when when" "att rsvp" "att btns" !important; column-gap: 40px; }
+    .dash-hero #nxRsvp { justify-self: end; }
+    .dash-hero .nx .btn-group { justify-self: end; }
+  }
+  @container (max-width: 560px) {
+    .dash-hero .nx { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: "lab" "head" "when" "att" "rsvp" "btns" !important; row-gap: 10px; }
+    .dash-hero #nxRsvp, .dash-hero .nx .btn-group { justify-self: start; }
+  }
+  /* kalendář akcí: v úzké ploše má přednost název před časem a legenda se schová */
+  #events-cal { container-type: inline-size; }
+  @container (max-width: 720px) { .cal-t { display: none; } }
+  @container (max-width: 560px) { .cal-legend { display: none; } }
+  /* rozbalená akce: nadpisy částí zarovnané se sloupcem, ne odsazené o vnitřní okraj karty */
+  .events-layout.wide .evd-pane .card, .events-layout.wide .evd-pane .event-card > * { padding-left: 0 !important; padding-right: 0 !important; }
 
   /* Nastavení: dva panely */
   .st-two { display: flex; flex-direction: column; height: 100%; }

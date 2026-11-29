@@ -12,7 +12,7 @@
     var p = tabs.querySelector(".fl-pill");
     if (!p) { p = document.createElement("span"); p.className = "fl-pill"; p.setAttribute("aria-hidden", "true"); tabs.appendChild(p); }
     var on = tabs.querySelector(".sidebar-nav-item.active");
-    if (!on || !mq.matches) { tabs.style.setProperty("--fl-pill-o", "0"); return; }
+    if (!on || !on.offsetParent || !mq.matches) { tabs.style.setProperty("--fl-pill-o", "0"); return; }
     tabs.style.setProperty("--fl-pill-y", (on.offsetTop + (on.offsetHeight - 16) / 2) + "px");
     tabs.style.setProperty("--fl-pill-o", "1");
   }

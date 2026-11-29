@@ -3,6 +3,11 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.4.1 (29. 11. 2026)
+- Počítač: opravy rozložení po kontrole na šířkách 1100 až 1920 px. Přehled: nejbližší akce se řadí podle šířky hlavní části (název už se na užším okně nelámal po písmenech), matice docházky se vejde na 1366 px bez posouvání a na velkých obrazovkách se roztáhne dělená plocha i boční panel až ke kraji okna.
+- Akce: v úzkém kalendáři má přednost název před časem a schová se legenda; rozbalená akce má nadpisy zarovnané se sloupcem. Indikátor vybrané položky v panelu se neukáže, když je položka skrytá (Energie).
+- Telefon a tablet beze změny.
+
 ## 5.4.0 (29. 11. 2026)
 - Počítač (od šířky 1025 px): rozložení pro šířku (landscape). Základní písmo 13 px, tlačítka 28 px, přepínače voleb a příkazová lišta podle obsahu a vlevo místo natažených přes celou šířku.
 - Akce: měsíční kalendář přes celou plochu (chipy akcí s odpovědí, Dnes, šipky měsíců, Nová akce) a vpravo inspektor akce. Tlačítko Rozbalit ukáže detail přes celou šířku se všemi částmi vedle sebe (Info, Program, Doprava, Docházka, Úkoly) bez záložek.
