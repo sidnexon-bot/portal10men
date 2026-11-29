@@ -6,6 +6,7 @@ Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor,
 ## 5.4.0 (29. 11. 2026)
 - Počítač (od šířky 1025 px): rozložení pro šířku (landscape). Základní písmo 13 px, tlačítka 28 px, přepínače voleb a příkazová lišta podle obsahu a vlevo místo natažených přes celou šířku.
 - Akce: měsíční kalendář přes celou plochu (chipy akcí s odpovědí, Dnes, šipky měsíců, Nová akce) a vpravo inspektor akce. Tlačítko Rozbalit ukáže detail přes celou šířku se všemi částmi vedle sebe (Info, Program, Doprava, Docházka, Úkoly) bez záložek.
+- Přehled: pracovní plocha (nejbližší akce a docházka skupiny uprostřed, vpravo panel Úkoly, Aktuality a akce v sezonách). Nastavení: dva panely (kategorie vlevo, obsah vpravo). Členové a Energie: tabulky s akcemi v řádku, u Energie zadání vlevo a historie vpravo.
 - Platby: matice členové × výběry (stav v buňce, průběh a součty), administrátor klikne do buňky a zapíše platbu; vpravo údaje k platbě.
 
 ## 5.3.0 (29. 11. 2026)

@@ -611,6 +611,70 @@ html:root:root:root:root:root:root:root:root:root body:not(#fl) {
   .pay-side { overflow-y: auto; padding: 16px 20px 40px; border-left: 1px solid var(--fl-divider); }
   .pay-side .pay-how { margin: 0 0 24px; padding: 0; border: 0; }
   .pay-side h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--fl-text); }
+  /* Přehled: pracovní plocha (hlavní část + boční panel) */
+  &.fl-split main:has(> .dash-ws), &.fl-split main:has(> .tbl-page), &.fl-split main:has(> .en-layout), &.fl-split main:has(> .st-two) { padding: 0 !important; height: calc(100vh - 8px); overflow: hidden; min-height: 0; animation: none; }
+  .dash-ws { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100%; }
+  .dash-main { min-width: 0; overflow-y: auto; padding: 28px 32px 48px; }
+  .dash-side { overflow-y: auto; padding: 24px 24px 48px; border-left: 1px solid var(--fl-divider); }
+  .dash-side > .card + .card { margin-top: 28px !important; padding-top: 22px !important; border-top: 1px solid var(--fl-divider) !important; }
+  .dash-main > .card { margin-top: 36px !important; padding-top: 24px !important; border-top: 1px solid var(--fl-divider) !important; }
+  .dash-main .dash-hero { margin-bottom: 0; }
+  .dash-hero .nx { grid-template-columns: minmax(0, 1.3fr) minmax(170px, 0.8fr) minmax(240px, 1fr); column-gap: 32px; }
+  .dash-hero .nx-name { font-size: 26px !important; line-height: 34px !important; }
+  .dash-main .month-slider { display: block; width: 360px; max-width: 100%; margin: 0 0 12px; }
+
+  /* Nastavení: dva panely */
+  .st-two { display: flex; flex-direction: column; height: 100%; }
+  .st-two .cal-bar .st-back { margin: 0 8px 0 0; }
+  .st-two-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+  .st-two-nav { overflow-y: auto; padding: 12px 12px 32px; border-right: 1px solid var(--fl-divider); }
+  .st-two-nav .st-grp { background: transparent !important; border: 0 !important; box-shadow: none !important; margin: 0 0 4px; }
+  .st-two-nav h2.st-sec, .st-two-nav h3.st-sec { margin: 18px 8px 4px; font-size: 12px !important; font-weight: 600 !important; color: var(--fl-text-2) !important; }
+  .st-two-nav .st-nav { position: relative; min-height: 36px; padding: 4px 10px 4px 14px; gap: 10px; border-radius: var(--fl-r-ctl) !important; }
+  .st-two-nav .st-nav + .st-nav::before { display: none; }
+  .st-two-nav .st-nic svg { width: 18px; height: 18px; }
+  .st-two-nav .st-nsub, .st-two-nav .st-nv, .st-two-nav .st-nchev { display: none !important; }
+  .st-two-nav .st-nav[data-sel]::after { content: ""; position: absolute; left: 3px; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--fl-accent); }
+  .st-two-nav .st-nav[data-sel] { background: var(--fl-subtle-hover) !important; font-weight: 600; }
+  .st-two-nav .st-prof { min-height: 56px; padding: 8px 10px !important; gap: 10px; margin: 0 0 8px; border-radius: var(--fl-r-ctl) !important; }
+  .st-two-nav .st-prof b { font-size: 14px; line-height: 20px; }
+  .st-two-nav .st-av { width: 36px; height: 36px; font-size: 13px; }
+  .st-two-pane { overflow-y: auto; padding: 24px 40px 56px; }
+  .st-two-pane .st-ptitle { margin: 0 0 16px; font-size: 20px; line-height: 28px; }
+  .st-two-pane > .st-card, .st-two-pane > .st-hint, .st-two-pane > .st-lead { max-width: 820px; }
+  .st-two-pane .st-card { padding: 4px 0 8px !important; }
+
+  /* Tabulky (Členové, Energie) */
+  .tbl-page, .en-hist { display: flex; flex-direction: column; height: 100%; min-width: 0; min-height: 0; }
+  .tbl-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 32px; }
+  table.tbl { width: 100%; border-collapse: separate; border-spacing: 0; }
+  .tbl th, .tbl td { padding: 0 12px; height: 36px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--fl-divider); font-size: 13px; font-weight: 400; }
+  .tbl thead th { position: sticky; top: 0; z-index: 2; background: var(--fl-layer); height: 34px; font-size: 12px; font-weight: 600; color: var(--fl-text-2); }
+  .tbl .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .tbl tbody tr { transition: background var(--fl-t-fast) linear; }
+  .tbl tbody tr:hover { background: var(--fl-subtle-hover); }
+  .tbl tbody tr[onclick] { cursor: pointer; }
+  .tbl-n { display: flex; align-items: center; gap: 10px; height: 36px; border-bottom: 0; }
+  .tbl tbody td.tbl-n { display: table-cell; }
+  .tbl-n .av { margin-right: 10px; vertical-align: middle; }
+  .tbl-a { text-align: right; white-space: nowrap; }
+  .tbl-a .cmd { height: 24px; margin-left: 6px; opacity: 0; transition: opacity var(--fl-t-base) linear, background var(--fl-t-fast) linear; }
+  .tbl tr:hover .tbl-a .cmd, .tbl tr:focus-within .tbl-a .cmd { opacity: 1; }
+  .cmd.danger { color: var(--fl-danger) !important; }
+  .tbl-warn { color: #9d5d00; }
+  .tbl-reqs { margin: 16px 0 20px; padding: 12px 16px; border-radius: var(--fl-r-card); background: var(--fl-accent-soft); }
+  .tbl-reqs h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--fl-text); }
+  .tbl-badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--fl-accent); color: var(--fl-on-accent); text-align: center; font-size: 12px; line-height: 20px; }
+  .tbl-req { display: flex; align-items: center; gap: 16px; width: 100%; padding: 6px 0; border: 0 !important; background: transparent !important; box-shadow: none !important; text-align: left; font: inherit; color: var(--fl-text) !important; cursor: pointer; }
+  .tbl-req .tbl-go { margin-left: auto; color: var(--fl-accent-text); }
+  .en-layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); height: 100%; }
+  .en-form { border-right: 1px solid var(--fl-divider); overflow-y: auto; }
+  .en-body { padding: 20px 20px 32px; display: flex; flex-direction: column; gap: 16px; }
+  .en-l { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--fl-text-2); }
+  .en-l select, .en-l input { width: 100%; font-size: 13px; }
+  .dash-main #heatmap-container { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--fl-divider); }
+  .dash-hero .nx-att { white-space: nowrap; }
+  .dash-hero .nx-att-txt { white-space: normal; min-width: 150px; }
 }
 }
 

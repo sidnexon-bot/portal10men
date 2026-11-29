@@ -1457,10 +1457,9 @@ async function renderDashboard(){
    if(!order.length){
      html = `<div class="card"><p class="notice">Přehled je prázdný. Karty přidáš v <a href="#" onclick="openSettings();return false">Nastavení</a>.</p></div>`
    }else if(evSplit() && isDesktop && window.tenSettings?.isDefaultDash()){
-     // počítač s novým vzhledem: nahoře nejbližší akce přes celou šířku, pod ní tři sloupce, dole docházka a kontakty
-     html += `<div class="dash-hero">${nearestEventHtml}</div>`
-     html += `<div class="dash-trio"><div class="dash-c">${todosHtml}</div><div class="dash-c">${aktualityHtml}</div><div class="dash-c">${springHtml}${autumnHtml}</div></div>`
-     html += DASH.heatmap + DASH.contacts
+     // počítač: hlavní plocha (nejbližší akce, docházka skupiny, kontakty) a vpravo panel Úkoly, Aktuality a Akce v sezonách
+     html += `<div class="dash-ws"><div class="dash-main"><div class="dash-hero">${nearestEventHtml}</div>${DASH.heatmap}${DASH.contacts}</div>
+       <aside class="dash-side">${todosHtml}${aktualityHtml}${springHtml}${autumnHtml}</aside></div>`
    }else if(isDesktop && window.tenSettings?.isDefaultDash()){
      // výchozí Přehled: rozložení beze změny
      // dva nezávislé sloupce, aby pod nižší kartou nevznikala mezera
@@ -5198,6 +5197,20 @@ async function renderMembers(){
     const members = await api("members")
     const sorted = sortMembers(members)
 
+    if(evSplit()){
+      const reqs = await loadMemberRequests()
+      container().innerHTML = `<div class="tbl-page">
+        <div class="cal-bar"><h2 class="view-h">Členové</h2><span class="small">${sorted.length} členů</span><button type="button" class="cmd primary" onclick="openAddMember()">+ Přidat člena</button></div>
+        <div class="tbl-scroll">
+          ${reqs.length ? `<section class="tbl-reqs"><h3>Žádosti o členství <span class="tbl-badge">${reqs.length}</span></h3>${reqs.map(r => `<button type="button" class="tbl-req" onclick="openMemberRequest('${jsArg(r.uid)}')"><b>${escapeHtml(r.name)}</b><span class="small">${escapeHtml(r.voice || "hlas neuveden")} · ${escapeHtml(new Date(r.createdAt).toLocaleDateString("cs-CZ"))}</span><span class="tbl-go">Zkontrolovat ›</span></button>`).join("")}</section>` : ""}
+          <table class="tbl"><thead><tr><th>Člen</th><th>Hlas</th><th>Role</th><th>E-mail</th><th>Telefon</th><th>Ve sboru od</th><th></th></tr></thead><tbody>
+          ${sorted.map(m => `<tr onclick="openEditMember('${jsArg(m.ID)}')" tabindex="0"><td class="tbl-n">${avHtml(m.NAME, "s")}<span>${escapeHtml(m.NAME)}</span></td><td>${escapeHtml(m.VOICE || "—")}</td><td>${escapeHtml(m.ROLE)}</td><td>${escapeHtml(m.EMAIL)}</td><td>${escapeHtml(m.PHONE || "—")}</td><td>${m.SINCE ? formatDate(m.SINCE) : "—"}</td>
+            <td class="tbl-a"><button type="button" class="cmd" onclick="event.stopPropagation();openEditMember('${jsArg(m.ID)}')">Upravit</button><button type="button" class="cmd danger" onclick="event.stopPropagation();deleteMemberItem('${jsArg(m.ID)}')">Smazat</button></td></tr>`).join("")}
+          </tbody></table>
+        </div></div>`
+      return
+    }
+
     let html = `<h2 style="margin:0 0 16px">Členové</h2>`
     html += `<div class="btn-group" style="margin-bottom:16px">
       <button onclick="openAddMember()">+ Přidat člena</button>
@@ -5904,6 +5917,31 @@ async function renderEnergy(){
     const upcoming = events
       .filter(e => new Date(e.DATE) >= now)
       .sort((a,b) => new Date(a.DATE) - new Date(b.DATE))[0]
+
+    if(evSplit()){
+      const hist = await cachedApi("energy")
+      const opts = events.filter(e => (e.PLACE || "").includes("Smetanovo")).sort((a,b) => new Date(a.DATE) - new Date(b.DATE))
+      const rows = (Array.isArray(hist) ? hist : []).slice().sort((a,b) => new Date(b.DATE) - new Date(a.DATE))
+      const sp = r => r.END && r.START ? (Number(r.END) - Number(r.START)) : null
+      const total = rows.reduce((t, r) => t + (sp(r) || 0), 0)
+      container().innerHTML = `<div class="en-layout">
+        <section class="en-form">
+          <div class="cal-bar"><h2 class="view-h">Energie</h2></div>
+          <div class="en-body">
+            <label class="en-l">Akce<select id="energyEvent" onchange="window.ENERGY_EVENT = this.value"><option value="">Vyber akci</option>${opts.map(e => { const sel = (window.ENERGY_EVENT && e.ID === window.ENERGY_EVENT) || (!window.ENERGY_EVENT && upcoming && e.ID === upcoming.ID); if(sel) window.ENERGY_EVENT = e.ID; return `<option value="${escapeHtml(e.ID)}" ${sel ? "selected" : ""}>${escapeHtml(e.NAME)} · ${formatDate(e.DATE)}</option>` }).join("")}</select></label>
+            <div class="en-phase"><div class="btn-group"><button class="btn-primary" onclick="setEnergyPhase('start')" id="btnPhaseStart">Začátek zkoušky</button><button onclick="setEnergyPhase('end')" id="btnPhaseEnd">Konec zkoušky</button></div></div>
+            <div id="energyPhaseStart"><label class="en-l">Stav elektroměru na začátku (kWh)<input id="energyStart" type="number" placeholder="např. 4520.19"></label><div class="btn-group"><button class="btn-success" onclick="saveEnergyPhase('start')">Uložit stav na začátku</button></div></div>
+            <div id="energyPhaseEnd" style="display:none"><label class="en-l">Stav elektroměru na konci (kWh)<input id="energyEnd" type="number" placeholder="např. 4527.43"></label><div class="btn-group"><button class="btn-success" onclick="saveEnergyPhase('end')">Uložit stav na konci</button></div></div>
+          </div>
+        </section>
+        <section class="en-hist">
+          <div class="cal-bar"><h2 class="view-h">Historie</h2><span class="small">${rows.length} záznamů · celkem ${total.toFixed(2)} kWh</span></div>
+          <div class="tbl-scroll">${rows.length ? `<table class="tbl"><thead><tr><th>Datum</th><th class="n">Začátek (kWh)</th><th class="n">Konec (kWh)</th><th class="n">Spotřeba (kWh)</th><th></th></tr></thead><tbody>
+            ${rows.map(r => `<tr><td>${formatDate(r.DATE)}</td><td class="n">${escapeHtml(String(r.START))}</td><td class="n">${r.END ? escapeHtml(String(r.END)) : `<span class="tbl-warn">nezadán</span>`}</td><td class="n"><b>${sp(r) !== null ? sp(r).toFixed(2) : "—"}</b></td>
+            <td class="tbl-a"><button type="button" class="cmd" onclick="editEnergyRow('${jsArg(r.ID)}',${r.START},${r.END || ""})">Upravit</button><button type="button" class="cmd danger" onclick="deleteEnergyRow('${jsArg(r.ID)}')">Smazat</button></td></tr>`).join("")}</tbody></table>` : `<p class="notice">Zatím žádné záznamy</p>`}</div>
+        </section></div>`
+      return
+    }
 
     let html = isDesktop ? `<div style="max-width:560px;margin:0 auto">` : ``
 
