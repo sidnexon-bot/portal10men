@@ -5579,12 +5579,83 @@ async function saveNote(eventId){
    PLATBY
 ================================ */
 
+// Počítač (fl-split): výběry jako seznam vlevo, vpravo přehled vybraného výběru s tabulkou členů; pod seznamem údaje k platbě
+function paySplitHtml(data, config){
+  const admin = MEMBER_ROLE === "ADMIN"
+  const list = Array.isArray(data) ? data : []
+  const kc = n => (Number(n) || 0).toLocaleString("cs-CZ") + " Kč"
+  const row = v => {
+    const paid = (v.myPaid || 0) >= v.amount
+    return `<button type="button" class="pay-row" data-id="${escapeHtml(v.id)}" onclick="paySelect('${jsArg(v.id)}')">
+      <span class="pay-rname">${escapeHtml(v.name)}</span>
+      <span class="small">${kc(v.amount)}${v.deadline ? " · do " + formatDate(v.deadline) : ""}</span>
+      <span class="pay-state ${paid ? "ok" : "no"}">${paid ? "Zaplaceno" : "Nezaplaceno"}</span>
+    </button>`
+  }
+  const pane = v => {
+    const paid = (v.myPaid || 0) >= v.amount
+    const total = (v.totalPaid || 0) + Math.max(0, v.remaining || 0)
+    const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((v.totalPaid || 0) / total * 100))) : 0
+    return `<section class="pay-pane" data-id="${escapeHtml(v.id)}" hidden>
+      <div class="pay-head">
+        <div><h2>${escapeHtml(v.name)}</h2><div class="small">${kc(v.amount)} na člena${v.deadline ? " · do " + formatDate(v.deadline) : ""}</div></div>
+        <span class="pay-state ${paid ? "ok" : "no"}">${paid ? "Zaplaceno" : "Nezaplaceno"}${(v.myPaid || 0) > 0 && !paid ? " · " + kc(v.myPaid) : ""}</span>
+      </div>
+      <div class="pay-sum"><div><b>${kc(v.totalPaid)}</b><span class="small"> vybráno</span></div><div><b>${kc(Math.max(0, v.remaining))}</b><span class="small"> zbývá</span></div><div class="pay-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>
+      <table class="pay-table"><thead><tr><th>Člen</th><th>Stav</th><th class="n">Zaplaceno</th><th>Datum</th></tr></thead><tbody>
+        ${(v.members || []).map(m => { const ok = m.paid >= v.amount; return `<tr><td>${escapeHtml(m.name)}</td><td><span class="pay-state ${ok ? "ok" : "no"}">${ok ? "Zaplaceno" : m.paid > 0 ? "Částečně" : "Nezaplaceno"}</span></td><td class="n">${m.paid > 0 ? kc(m.paid) : "—"}</td><td>${m.date ? formatDate(m.date) : "—"}</td></tr>` }).join("")}
+      </tbody></table>
+      ${admin ? `<div class="pay-admin">
+        <div class="event-label">Zaznamenat platbu</div>
+        <div class="btn-group">
+          <select id="payMember_${escapeHtml(v.id)}" style="flex:2">${(v.members || []).map(m => `<option value="${escapeHtml(m.email)}">${escapeHtml(m.name)}</option>`).join("")}</select>
+          <input id="payAmount_${escapeHtml(v.id)}" type="number" placeholder="Kč" style="width:120px;flex:1" value="${v.amount}">
+          <button class="btn-success" onclick="recordPayment('${jsArg(v.id)}')">Uložit</button>
+          <button class="btn-danger" onclick="deleteCollection('${jsArg(v.id)}')">Smazat výběr</button>
+        </div></div>` : ""}
+    </section>`
+  }
+  const account = config?.payment_account ? String(config.payment_account).trim() : ""
+  const iban = config?.payment_iban ? String(config.payment_iban).trim() : ""
+  const instructions = config?.payment_instructions ? String(config.payment_instructions).trim() : ""
+  const qrUrl = config?.payment_qr_url ? String(config.payment_qr_url).trim() : ""
+  const how = (account || instructions || qrUrl) ? `<div class="pay-how">
+      <div class="event-label">Jak zaplatit</div>
+      ${instructions ? `<p class="small">${escapeHtml(instructions)}</p>` : ""}
+      ${account ? `<div class="pay-kv"><span class="small">Číslo účtu</span><b>${escapeHtml(account)}</b></div>` : ""}
+      ${iban ? `<div class="pay-kv"><span class="small">IBAN</span><b>${escapeHtml(iban)}</b></div>` : ""}
+      ${qrUrl ? `<img class="pay-qr" src="${escapeHtml(qrUrl)}" alt="QR kód platby" onerror="this.style.display='none'">` : ""}
+    </div>` : ""
+  return `<div class="pay-layout">
+    <div class="pay-list">
+      <div class="pay-listhead"><h2>Platby</h2>${admin ? `<button onclick="openAddCollection()">+ Přidat výběr</button>` : ""}</div>
+      ${list.length ? list.map(row).join("") : `<p class="notice">Žádné aktivní výběry</p>`}
+      ${how}
+      <div class="pay-how"><div class="event-label">Proplacení výdajů a paliva</div><p class="small">Platil jsi 10menům něco z vlastní kapsy, nebo jsi kvůli akci jel svým autem? Výdaje si můžeš nechat proplatit.</p><a href="https://cash.10men.cz/expenses.html" target="_blank" rel="noopener" class="btn-card-link">Proplatit výdaje</a></div>
+    </div>
+    <div class="pay-detail" id="payDetail">${list.length ? list.map(pane).join("") : `<p class="notice">Vyber výběr ze seznamu.</p>`}</div>
+  </div>`
+}
+function paySelect(id){
+  window.PAY_SEL = id
+  document.querySelectorAll(".pay-row").forEach(r => r.classList.toggle("sel", r.dataset.id === id))
+  document.querySelectorAll(".pay-pane").forEach(p => { p.hidden = p.dataset.id !== id })
+}
+window.paySelect = paySelect
+
 async function renderPayments(){
   const scroll = saveScroll()
   setLoading()
   try{
     const data = await cachedApi("payments", {email: MEMBER_EMAIL})
     const config = await api("getconfig")
+
+    if(evSplit()){
+      container().innerHTML = paySplitHtml(data, config)
+      const first = Array.isArray(data) && data.length ? data[0].id : ""
+      paySelect(Array.isArray(data) && data.some(v => v.id === window.PAY_SEL) ? window.PAY_SEL : first)
+      return
+    }
 
     let html = isDesktop ? `<div style="max-width:560px;margin:0 auto">` : ``
 
@@ -5948,6 +6019,18 @@ async function renderRepertoar(){
   const scroll = saveScroll()
   setLoading()
   try{
+    if(evSplit()){
+      // počítač: záložky Klávesy a CVT v hlavičce; klávesy rovnou na stránce, CVT jako obsah s nabídkou sekcí
+      container().innerHTML = `<div class="zk-wrap">
+        <div class="zk-head"><h2>Zkušebna</h2><div class="st-seg zk-seg" role="tablist">
+          <button type="button" role="tab" class="${ZKUSEBNA_TAB === "klavesy" ? "on" : ""}" aria-selected="${ZKUSEBNA_TAB === "klavesy"}" onclick="setZkusebnaTab('klavesy')">Klávesy</button>
+          <button type="button" role="tab" class="${ZKUSEBNA_TAB === "cvt" ? "on" : ""}" aria-selected="${ZKUSEBNA_TAB === "cvt"}" onclick="setZkusebnaTab('cvt')">CVT</button>
+        </div></div>
+        ${ZKUSEBNA_TAB === "cvt" ? renderCvtSplit() : `<div id="klavesyInline" class="zk-keys"></div>`}
+      </div>`
+      if(ZKUSEBNA_TAB !== "cvt") renderKlavesyOverlay()
+      return
+    }
     let html = isDesktop ? `<div style="max-width:560px;margin:0 auto">` : ``
 
     // --- PODZÁLOŽKY ---
@@ -6177,13 +6260,14 @@ function closeKlavesyOverlay(){
 }
 
 function renderKlavesyOverlay(){
-  const overlay = document.getElementById("klavesyOverlay")
+  const inline = document.getElementById("klavesyInline")   // počítač: klávesy přímo na stránce Zkušebna
+  const overlay = inline || document.getElementById("klavesyOverlay")
   if(!overlay) return
 
   overlay.innerHTML = `
     <div id="klavesyRotateWrap">
       <div id="klavesyTopBar">
-        <button onclick="closeKlavesyOverlay()" class="klavesy-btn">✕</button>
+        ${inline ? "" : `<button onclick="closeKlavesyOverlay()" class="klavesy-btn">✕</button>`}
         ${renderMetronom()}
         <div class="btn-group" style="width:auto">
           <button onclick="klavesyToggleMode('klaviatura')" class="klavesy-btn ${KLAVESY_MODE === 'klaviatura' ? 'active' : ''}">Klaviatura</button>
@@ -6463,8 +6547,30 @@ async function toggleFav(songId){
 
 function setZkusebnaTab(tab){
   ZKUSEBNA_TAB = tab === "cvt" ? "cvt" : "klavesy"
+  metronomStop()
   renderRepertoar()
 }
+
+// CVT na počítači: vlevo nabídka sekcí, vpravo obsah vybrané sekce (položky ve dvou sloupcích)
+function renderCvtSplit(){
+  const cur = CVT_CONTENT.find(s => s.id === CVT_SECTION_OPEN) || CVT_CONTENT[0]
+  return `<div class="cvt-layout">
+    <nav class="cvt-nav" aria-label="Sekce CVT">${CVT_CONTENT.map(s => `<button type="button" class="cvt-navb${s.id === cur.id ? " sel" : ""}" onclick="cvtSelect('${jsArg(s.id)}')">${s.title}</button>`).join("")}</nav>
+    <article class="cvt-body">
+      <h3>${cur.title}</h3>
+      ${cur.intro ? `<p class="small cvt-intro">${cur.intro}</p>` : ""}
+      ${cur.diagram ? `<div class="cvt-diagram">${cur.diagram()}</div>` : ""}
+      <div class="cvt-items">${cur.items.map(item => `<section class="cvt-item">
+        <h4>${item.name}</h4>
+        <p class="small">${item.desc}</p>
+        ${item.diagram ? `<div class="cvt-diagram">${item.diagram()}</div>` : ""}
+        ${item.howto ? `<div class="cvt-howto small">${item.howto}</div>` : ""}
+      </section>`).join("")}</div>
+    </article>
+  </div>`
+}
+function cvtSelect(id){ CVT_SECTION_OPEN = id; renderRepertoar() }
+window.cvtSelect = cvtSelect
 
 // =============================================
 // CVT PRŮVODCE — rozšířená verze
