@@ -3,6 +3,11 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.4.0 (29. 11. 2026)
+- Počítač (od šířky 1025 px): rozložení pro šířku (landscape). Základní písmo 13 px, tlačítka 28 px, přepínače voleb a příkazová lišta podle obsahu a vlevo místo natažených přes celou šířku.
+- Akce: měsíční kalendář přes celou plochu (chipy akcí s odpovědí, Dnes, šipky měsíců, Nová akce) a vpravo inspektor akce. Tlačítko Rozbalit ukáže detail přes celou šířku se všemi částmi vedle sebe (Info, Program, Doprava, Docházka, Úkoly) bez záložek.
+- Platby: matice členové × výběry (stav v buňce, průběh a součty), administrátor klikne do buňky a zapíše platbu; vpravo údaje k platbě.
+
 ## 5.3.0 (29. 11. 2026)
 - Počítač: Platby jsou seznam výběrů vlevo (s údaji „Jak zaplatit“ a proplacením výdajů pod ním) a vpravo přehled vybraného výběru: vybráno a zbývá s ukazatelem a tabulka členů (stav, částka, datum), administrátor tam zaznamenává platby. Zkušebna: klávesy a metronom jsou rovnou na stránce a CVT má vlevo nabídku sekcí a vpravo obsah ve dvou sloupcích.
 - Počítač (od šířky 1025 px): obsah bez karet, rozložený pro velkou plochu. Akce jsou seznam vlevo a detail vpravo (detail se otevírá vedle seznamu, výběr se pamatuje a po otevření záložky se ukáže nejbližší akce). Přehled je pracovní plocha: nahoře nejbližší akce přes celou šířku s odpovědí, pod ní Úkoly, Aktuality a Nadcházející akce vedle sebe, dole docházka skupiny a kontakty ve sloupcích. Sekce dělí nadpisy a tenké čáry, položky jsou řádky.

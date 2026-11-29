@@ -433,9 +433,66 @@ async function evEnsureSplit(){
   for(let i = 0; i < 80 && !document.getElementById("detail-panel-slot"); i++) await new Promise(r => setTimeout(r, 50))
 }
 function evMarkSelected(id){
-  document.querySelectorAll(".swipe-card.sel").forEach(c => c.classList.remove("sel"))
-  if(id) document.querySelector(`.swipe-card[data-id="${CSS.escape(String(id))}"]`)?.classList.add("sel")
+  document.querySelectorAll(".swipe-card.sel, .cal-ev.sel").forEach(c => c.classList.remove("sel"))
+  if(id) document.querySelectorAll(`.swipe-card[data-id="${CSS.escape(String(id))}"], .cal-ev[data-id="${CSS.escape(String(id))}"]`).forEach(c => c.classList.add("sel"))
 }
+
+// Akce na počítači: měsíční kalendář (celá plocha) + inspektor vpravo; „Rozbalit“ ukáže detail přes celou šířku se všemi částmi vedle sebe
+function evCalHtml(){
+  const {events, myAtt} = window.EV_CAL
+  const [y, m] = window.EVENTS_MONTH.split("-").map(Number)
+  const monthName = new Date(y, m - 1, 1).toLocaleDateString("cs-CZ", {month: "long", year: "numeric"})
+  const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7
+  const weeks = Math.ceil((offset + new Date(y, m, 0).getDate()) / 7)
+  const today = new Date().toLocaleDateString("sv-SE")
+  const byDay = {}
+  events.forEach(e => {
+    const a = new Date(e.DATE); a.setHours(0,0,0,0)
+    const z = e.DATE_END ? new Date(e.DATE_END) : new Date(a); z.setHours(0,0,0,0)
+    for(let d = new Date(a); d <= z; d.setDate(d.getDate() + 1)) (byDay[d.toLocaleDateString("sv-SE")] ||= []).push(e)
+  })
+  let cells = ""
+  for(let i = 0; i < weeks * 7; i++){
+    const d = new Date(y, m - 1, 1 - offset + i)
+    const key = d.toLocaleDateString("sv-SE")
+    const out = d.getMonth() !== m - 1
+    const chips = (byDay[key] || []).sort((p, q) => String(p.START).localeCompare(String(q.START))).map(e => {
+      const a = myAtt[e.ID]?.status
+      const dot = a === "Přijdu" ? "y" : a === "Nepřijdu" ? "n" : a === "Možná" ? "m" : ""
+      const cls = e.STATUS === "Zrušená" ? "x" : e.TYPE === "Koncert" ? "k" : e.TYPE === "Zkouška" ? "z" : "o"
+      const time = e.START ? formatTime(e.START) : ""
+      return `<button type="button" class="cal-ev ${cls}${window.ACTIVE_EVENT_ID === e.ID ? " sel" : ""}" data-id="${escapeHtml(e.ID)}" onclick="openEvent('${jsArg(e.ID)}')" ondblclick="evExpand(true)" title="${escapeHtml(e.NAME)}${e.PLACE ? " · " + escapeHtml(e.PLACE) : ""}">${dot ? `<i class="cal-dot ${dot}"></i>` : ""}<span class="cal-t">${escapeHtml(time)}</span><span class="cal-n">${escapeHtml(e.NAME)}</span></button>`
+    }).join("")
+    cells += `<div class="cal-day${out ? " out" : ""}${key === today ? " today" : ""}"><span class="cal-num">${d.getDate()}</span>${chips}</div>`
+  }
+  const admin = MEMBER_ROLE === "ADMIN"
+  return `<div class="cal-bar">
+      <div class="cal-nav"><button type="button" class="cmd icon" onclick="evCalNav(-1)" aria-label="Předchozí měsíc">‹</button><b class="cal-title">${escapeHtml(monthName)}</b><button type="button" class="cmd icon" onclick="evCalNav(1)" aria-label="Další měsíc">›</button><button type="button" class="cmd" onclick="evCalToday()">Dnes</button></div>
+      <div class="cal-legend small"><i class="cal-dot y"></i>Přijdu <i class="cal-dot m"></i>Možná <i class="cal-dot n"></i>Nepřijdu</div>
+      ${admin ? `<button type="button" class="cmd primary" onclick="openEventForm()">+ Nová akce</button>` : ""}
+    </div>
+    <div class="cal-grid" style="--weeks:${weeks}">${CAL_DOW.map(d => `<div class="cal-dow">${d}</div>`).join("")}${cells}</div>`
+}
+const CAL_DOW = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"]
+function evCalRender(){ const el = document.getElementById("events-cal"); if(el && window.EV_CAL) el.innerHTML = evCalHtml() }
+function evCalNav(d){
+  const [y, m] = window.EVENTS_MONTH.split("-").map(Number)
+  const n = new Date(y, m - 1 + d, 1)
+  window.EVENTS_MONTH = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0")
+  evCalRender()
+}
+function evCalToday(){ const n = new Date(); window.EVENTS_MONTH = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0"); evCalRender() }
+async function evCalReload(){
+  if(!window.EV_CAL || !document.getElementById("events-cal")) return
+  try{ window.EV_CAL.myAtt = await cachedApi("myattendance", {email: MEMBER_EMAIL}) || {} }catch(e){ /* zůstane poslední stav */ }
+  evCalRender()
+}
+function evExpand(on){
+  const lay = document.getElementById("events-layout"); if(!lay) return
+  lay.classList.toggle("wide", on === undefined ? !lay.classList.contains("wide") : !!on)
+  const b = document.getElementById("evxBtn"); if(b) b.textContent = lay.classList.contains("wide") ? "‹ Kalendář" : "Rozbalit ⤢"
+}
+window.evCalNav = evCalNav; window.evCalToday = evCalToday; window.evExpand = evExpand
 
 function setActiveTab(name){
 if(name !== "settings") window.__prevTab = name
@@ -1814,6 +1871,19 @@ async function renderEvents(){
     d.setHours(0,0,0,0)
     return d >= now
   })
+
+   if(evSplit()){
+      window.EV_CAL = {events: visibleEvents, myAtt: myAttendance}
+      container().innerHTML = `<div class="events-layout cal-mode" id="events-layout">
+        <div id="events-cal">${evCalHtml()}</div>
+        <div id="detail-panel-slot"></div>
+        <div id="edit-panel-slot"></div>
+      </div>`
+      const known = id => id && visibleEvents.some(e => e.ID === id)
+      const pick = known(window.ACTIVE_EVENT_ID) ? window.ACTIVE_EVENT_ID : (nextEvent ? nextEvent.ID : "")
+      if(pick) openEvent(pick)
+      return
+    }
 
    let html = isDesktop ? `<div style="max-width:560px;margin:0 auto">` : ``
      
@@ -3826,8 +3896,13 @@ async function openEvent(id){
           html = `${headHtml || ""}<div class="evd">${tabs}${paneHtml}</div>${parts.admin || ""}`
         }
         evPane().innerHTML = html
+        if(evSplit() && document.getElementById("events-cal")){
+          const wide = document.getElementById("events-layout")?.classList.contains("wide")
+          evPane().insertAdjacentHTML("afterbegin", `<div class="evx-bar"><button type="button" class="cmd" id="evxBtn" onclick="evExpand()">${wide ? "‹ Kalendář" : "Rozbalit ⤢"}</button></div>`)
+        }
         evSegObserve(evPane())
         evMarkSelected(id)
+        if(refreshing) evCalReload()
 
     if(refreshing){
       keepOpen.forEach(key => {
@@ -5579,69 +5654,69 @@ async function saveNote(eventId){
    PLATBY
 ================================ */
 
-// Počítač (fl-split): výběry jako seznam vlevo, vpravo přehled vybraného výběru s tabulkou členů; pod seznamem údaje k platbě
+// Počítač (fl-split): matice členové × výběry. Řádek je člen (podle hlasů), sloupec výběr, buňka je stav platby;
+// dole součty. Administrátor klikne do buňky a zapíše platbu. Vpravo úzký panel s údaji k platbě.
 function paySplitHtml(data, config){
   const admin = MEMBER_ROLE === "ADMIN"
   const list = Array.isArray(data) ? data : []
   const kc = n => (Number(n) || 0).toLocaleString("cs-CZ") + " Kč"
-  const row = v => {
-    const paid = (v.myPaid || 0) >= v.amount
-    return `<button type="button" class="pay-row" data-id="${escapeHtml(v.id)}" onclick="paySelect('${jsArg(v.id)}')">
-      <span class="pay-rname">${escapeHtml(v.name)}</span>
-      <span class="small">${kc(v.amount)}${v.deadline ? " · do " + formatDate(v.deadline) : ""}</span>
-      <span class="pay-state ${paid ? "ok" : "no"}">${paid ? "Zaplaceno" : "Nezaplaceno"}</span>
-    </button>`
-  }
-  const pane = v => {
-    const paid = (v.myPaid || 0) >= v.amount
-    const total = (v.totalPaid || 0) + Math.max(0, v.remaining || 0)
-    const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((v.totalPaid || 0) / total * 100))) : 0
-    return `<section class="pay-pane" data-id="${escapeHtml(v.id)}" hidden>
-      <div class="pay-head">
-        <div><h2>${escapeHtml(v.name)}</h2><div class="small">${kc(v.amount)} na člena${v.deadline ? " · do " + formatDate(v.deadline) : ""}</div></div>
-        <span class="pay-state ${paid ? "ok" : "no"}">${paid ? "Zaplaceno" : "Nezaplaceno"}${(v.myPaid || 0) > 0 && !paid ? " · " + kc(v.myPaid) : ""}</span>
-      </div>
-      <div class="pay-sum"><div><b>${kc(v.totalPaid)}</b><span class="small"> vybráno</span></div><div><b>${kc(Math.max(0, v.remaining))}</b><span class="small"> zbývá</span></div><div class="pay-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>
-      <table class="pay-table"><thead><tr><th>Člen</th><th>Stav</th><th class="n">Zaplaceno</th><th>Datum</th></tr></thead><tbody>
-        ${(v.members || []).map(m => { const ok = m.paid >= v.amount; return `<tr><td>${escapeHtml(m.name)}</td><td><span class="pay-state ${ok ? "ok" : "no"}">${ok ? "Zaplaceno" : m.paid > 0 ? "Částečně" : "Nezaplaceno"}</span></td><td class="n">${m.paid > 0 ? kc(m.paid) : "—"}</td><td>${m.date ? formatDate(m.date) : "—"}</td></tr>` }).join("")}
-      </tbody></table>
-      ${admin ? `<div class="pay-admin">
-        <div class="event-label">Zaznamenat platbu</div>
-        <div class="btn-group">
-          <select id="payMember_${escapeHtml(v.id)}" style="flex:2">${(v.members || []).map(m => `<option value="${escapeHtml(m.email)}">${escapeHtml(m.name)}</option>`).join("")}</select>
-          <input id="payAmount_${escapeHtml(v.id)}" type="number" placeholder="Kč" style="width:120px;flex:1" value="${v.amount}">
-          <button class="btn-success" onclick="recordPayment('${jsArg(v.id)}')">Uložit</button>
-          <button class="btn-danger" onclick="deleteCollection('${jsArg(v.id)}')">Smazat výběr</button>
-        </div></div>` : ""}
-    </section>`
-  }
+  const people = sortMembers((window.MEMBERS || []).filter(m => (m.ROLE || m.role || "").toUpperCase() !== "GUEST"))
+  const byEmail = v => { const o = {}; (v.members || []).forEach(m => { o[m.email] = m }); return o }
+  const maps = list.map(byEmail)
+  const head = list.map((v, i) => {
+    const n = (v.members || []).length
+    const done = (v.members || []).filter(m => m.paid >= v.amount).length
+    return `<th class="pm-h"><div class="pm-hn">${escapeHtml(v.name)}${admin ? `<button type="button" class="pm-x" aria-label="Smazat výběr" onclick="deleteCollection('${jsArg(v.id)}')">✕</button>` : ""}</div>
+      <div class="small">${kc(v.amount)}${v.deadline ? " · do " + formatDate(v.deadline) : ""}</div>
+      <div class="pm-prog"><span class="small">${done} / ${n}</span><div class="pay-bar"><i style="width:${n ? Math.round(done / n * 100) : 0}%"></i></div></div></th>`
+  }).join("")
+  const rows = people.map(p => {
+    const mine = p.EMAIL === MEMBER_EMAIL
+    const cells = list.map((v, i) => {
+      const m = maps[i][p.EMAIL] || {paid: 0}
+      const state = m.paid >= v.amount ? "ok" : m.paid > 0 ? "part" : "no"
+      const label = state === "ok" ? `<span class="pm-ic">✓</span>${kc(m.paid)}` : state === "part" ? `${kc(m.paid)} <span class="small">z ${v.amount}</span>` : `<span class="pm-dash">—</span>`
+      const attr = admin ? ` onclick="payCell('${jsArg(v.id)}','${jsArg(p.EMAIL)}','${jsArg(p.NAME)}',${Number(v.amount)},${Number(m.paid) || 0})" tabindex="0" role="button"` : ""
+      return `<td class="pm-c ${state}${admin ? " ed" : ""}" title="${escapeHtml(p.NAME)}${m.date ? " · " + formatDate(m.date) : ""}"${attr}>${label}</td>`
+    }).join("")
+    return `<tr class="${mine ? "me" : ""}"><th scope="row" class="pm-m">${avHtml(p.NAME, "s")}<span>${escapeHtml(p.NAME)}</span></th>${cells}</tr>`
+  }).join("")
+  const foot = list.map(v => `<td class="pm-s"><b>${kc(v.totalPaid)}</b><div class="small">z ${kc((Number(v.totalPaid) || 0) + Math.max(0, Number(v.remaining) || 0))}</div></td>`).join("")
   const account = config?.payment_account ? String(config.payment_account).trim() : ""
   const iban = config?.payment_iban ? String(config.payment_iban).trim() : ""
   const instructions = config?.payment_instructions ? String(config.payment_instructions).trim() : ""
   const qrUrl = config?.payment_qr_url ? String(config.payment_qr_url).trim() : ""
-  const how = (account || instructions || qrUrl) ? `<div class="pay-how">
-      <div class="event-label">Jak zaplatit</div>
+  const how = (account || instructions || qrUrl) ? `<section class="pay-how">
+      <h3>Jak zaplatit</h3>
       ${instructions ? `<p class="small">${escapeHtml(instructions)}</p>` : ""}
       ${account ? `<div class="pay-kv"><span class="small">Číslo účtu</span><b>${escapeHtml(account)}</b></div>` : ""}
       ${iban ? `<div class="pay-kv"><span class="small">IBAN</span><b>${escapeHtml(iban)}</b></div>` : ""}
       ${qrUrl ? `<img class="pay-qr" src="${escapeHtml(qrUrl)}" alt="QR kód platby" onerror="this.style.display='none'">` : ""}
-    </div>` : ""
+    </section>` : ""
   return `<div class="pay-layout">
-    <div class="pay-list">
-      <div class="pay-listhead"><h2>Platby</h2>${admin ? `<button onclick="openAddCollection()">+ Přidat výběr</button>` : ""}</div>
-      ${list.length ? list.map(row).join("") : `<p class="notice">Žádné aktivní výběry</p>`}
-      ${how}
-      <div class="pay-how"><div class="event-label">Proplacení výdajů a paliva</div><p class="small">Platil jsi 10menům něco z vlastní kapsy, nebo jsi kvůli akci jel svým autem? Výdaje si můžeš nechat proplatit.</p><a href="https://cash.10men.cz/expenses.html" target="_blank" rel="noopener" class="btn-card-link">Proplatit výdaje</a></div>
+    <div class="pay-main">
+      <div class="cal-bar"><h2 class="view-h">Platby</h2>${admin ? `<button type="button" class="cmd primary" onclick="openAddCollection()">+ Přidat výběr</button>` : ""}</div>
+      ${list.length ? `<div class="pm-scroll"><table class="pm"><thead><tr><th class="pm-corner">Člen</th>${head}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th class="pm-m">Vybráno</th>${foot}</tr></tfoot></table></div>` : `<p class="notice">Žádné aktivní výběry</p>`}
     </div>
-    <div class="pay-detail" id="payDetail">${list.length ? list.map(pane).join("") : `<p class="notice">Vyber výběr ze seznamu.</p>`}</div>
+    <aside class="pay-side">
+      ${how}
+      <section class="pay-how"><h3>Proplacení výdajů a paliva</h3><p class="small">Platil jsi 10menům něco z vlastní kapsy, nebo jsi kvůli akci jel svým autem? Výdaje si můžeš nechat proplatit.</p><a href="https://cash.10men.cz/expenses.html" target="_blank" rel="noopener" class="cmd">Proplatit výdaje</a></section>
+    </aside>
   </div>`
 }
-function paySelect(id){
-  window.PAY_SEL = id
-  document.querySelectorAll(".pay-row").forEach(r => r.classList.toggle("sel", r.dataset.id === id))
-  document.querySelectorAll(".pay-pane").forEach(p => { p.hidden = p.dataset.id !== id })
+function payCell(vid, email, name, amount, paid){
+  openFormModal("Platba: " + name, [{key: "paid", label: `Zaplaceno (Kč), výběr ${amount} Kč`, type: "number", value: String(paid || amount)}], async values => {
+    const n = Number(String(values.paid).replace(",", "."))
+    if(!(n >= 0)){ alert("Zadej částku v Kč"); return }
+    try{
+      closeFormModal(); showSaving()
+      await api("setpayment", {id_vyberu: vid, email, paid: n})
+      lsDel("payments"); hideSaving("Platba uložena ✓")
+      renderPayments()
+    }catch(err){ hideSaving("Chyba ✗"); alert("Chyba: " + (err?.message || err)) }
+  })
 }
-window.paySelect = paySelect
+window.payCell = payCell
 
 async function renderPayments(){
   const scroll = saveScroll()
@@ -5652,8 +5727,6 @@ async function renderPayments(){
 
     if(evSplit()){
       container().innerHTML = paySplitHtml(data, config)
-      const first = Array.isArray(data) && data.length ? data[0].id : ""
-      paySelect(Array.isArray(data) && data.some(v => v.id === window.PAY_SEL) ? window.PAY_SEL : first)
       return
     }
 
