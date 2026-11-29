@@ -1,4 +1,4 @@
-/* Fluent pro počítače (doplněk k fluent.css): indikátor vybrané položky v panelu a zvýraznění pod kurzorem (Reveal).
+/* Fluent pro počítače (doplněk k fluent.css): indikátor vybrané položky v panelu.
    Běží jen od šířky 769 px s myší; bez JS zůstane vzhled i pohyb z CSS, jen bez těchto dvou doplňků. */
 (function () {
   "use strict";
@@ -33,32 +33,12 @@
     });
   }
 
-  /* Reveal: světlá skvrna sleduje kurzor na položkách panelu, řádcích a kartách */
-  var REVEAL = ".sidebar-nav-item, .sidebar-action, .card, .event-card, .stat-card, .acct-card, .inv-card, .doc-row, .exp-card, .context-menu-item, .profile-menu-item, .tn-mi";
-  function reveal() {
-    if (!hover.matches) return;
-    document.addEventListener("pointermove", function (e) {
-      if (!mq.matches || e.pointerType === "touch") return;
-      var el = e.target.closest && e.target.closest(REVEAL);
-      if (!el) return;
-      if (!el.classList.contains("fl-reveal")) { el.classList.add("fl-reveal"); if (/card/.test(el.className)) el.classList.add("fl-card"); }
-      var r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", (e.clientX - r.left) + "px");
-      el.style.setProperty("--my", (e.clientY - r.top) + "px");
-    }, { passive: true });
-    document.addEventListener("pointerout", function (e) {
-      var el = e.target.closest && e.target.closest(REVEAL);
-      if (el && !el.contains(e.relatedTarget)) { el.style.removeProperty("--mx"); el.style.removeProperty("--my"); }
-    }, { passive: true });
-  }
-
   function start() {
     /* počítač: Akce jako seznam + detail (app.js čte třídu při kreslení); hodnota se určí jednou při načtení, stejně jako isDesktop v app.js */
     if (window.innerWidth >= 1025) document.body.classList.add("fl-split");
     watchTabs();
     var area = document.querySelector("main") || document.getElementById("content-area");
     if (area) { stagger(area); new MutationObserver(function () { stagger(area); }).observe(area, { childList: true, subtree: true }); }
-    reveal();
     /* panel se může objevit až po přihlášení */
     var iv = setInterval(function () { if (document.querySelector(".sidebar-nav")) { watchTabs(); } }, 600);
     setTimeout(function () { clearInterval(iv); }, 8000);

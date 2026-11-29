@@ -213,9 +213,9 @@ html:root:root:root:root:root:root:root:root:root body:not(#fl) {
   .modal-btn-ghost:hover { background: var(--fl-subtle-hover) !important; }
   .modal-btn-danger, .projekt-card-btn.danger, .multi-toolbar-btn.danger.filled { background: var(--fl-danger) !important; color: #fff !important; border-color: transparent !important; }
   .projekt-wiki-btn.ai { color: var(--fl-accent-text) !important; }
-  .field, .detail-input, .acl-member-select, input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], input[type="time"], select, textarea { min-height: 32px; padding: 5px 10px; font-size: 14px; line-height: 20px; color: var(--fl-text); background: var(--fl-ctl) !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-strong) !important; border-radius: var(--fl-r-ctl) !important; box-shadow: none; transition: background var(--fl-t-base) linear, box-shadow var(--fl-t-base) var(--fl-ease), border-color var(--fl-t-base) linear; }
-  .field:hover, .detail-input:hover, input[type="text"]:hover, select:hover, textarea:hover { background: var(--fl-ctl-hover) !important; }
-  .field:focus, .detail-input:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="email"]:focus, input[type="password"]:focus, input[type="number"]:focus, input[type="date"]:focus, select:focus, textarea:focus { background: var(--fl-card) !important; border-bottom-color: var(--fl-accent) !important; box-shadow: inset 0 -1px 0 var(--fl-accent) !important; outline: none; }
+  .field, .detail-input, .acl-member-select, input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], input[type="time"], input[type="tel"], input[type="url"], input[type="datetime-local"], input[type="month"], select, textarea { min-height: 32px; padding: 5px 10px; font-size: 14px; line-height: 20px; color: var(--fl-text); background: var(--fl-ctl) !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-strong) !important; border-radius: var(--fl-r-ctl) !important; box-shadow: none; transition: background var(--fl-t-base) linear, box-shadow var(--fl-t-base) var(--fl-ease), border-color var(--fl-t-base) linear; }
+  .field:hover, .detail-input:hover, input[type="text"]:hover, input[type="tel"]:hover, input[type="url"]:hover, select:hover, textarea:hover { background: var(--fl-ctl-hover) !important; }
+  .field:focus, .detail-input:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="email"]:focus, input[type="password"]:focus, input[type="number"]:focus, input[type="date"]:focus, input[type="tel"]:focus, input[type="url"]:focus, select:focus, textarea:focus { background: var(--fl-card) !important; border-bottom-color: var(--fl-accent) !important; box-shadow: inset 0 -1px 0 var(--fl-accent) !important; outline: none; }
   select { appearance: none; -webkit-appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 4.2 6 8l3.8-3.8' fill='none' stroke='%23707070' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 10px center !important; background-size: 12px !important; }
   &.dark select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 4.2 6 8l3.8-3.8' fill='none' stroke='%23c8c8c8' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
   input::placeholder, textarea::placeholder { color: var(--fl-text-2); opacity: 1; }
@@ -703,6 +703,46 @@ html:root:root:root:root:root:root:root:root:root body:not(#fl) {
   .dash-main #heatmap-container { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--fl-divider); }
   .dash-hero .nx-att { white-space: nowrap; }
   .dash-hero .nx-att-txt { white-space: normal; min-width: 150px; }
+  /* ── Sjednocená tlačítka ─────────────────────────────────────────────
+     Jedna výška (32 px), písmo 13 px / 400, zaoblení 4 px, odsazení 12 px pro všechna samostatná tlačítka (obyčejná, hlavní, nebezpečná,
+     tlačítka v dialozích a v příkazové liště). Přepínač voleb: kapsle s okrajem 2 px a volbami 28 px / 13 px.
+     Obecné `button { min-height: 38px }` z redesign.css (telefon) tak na počítači neplatí. Barvy zůstávají u variant (hlavní = akcent, obyčejná = bílá, nenápadná = bez pozadí). */
+  .cmd, .btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-neutral, .btn-info, .btn-add, .ar-btn, .modal-btn, .tn-btn,
+  .btn-group > button, .btn-group > a, .view-header button, .view-header .btn-primary, .view-header .btn-secondary,
+  .accordion-btn, .st-add, .st-back, #metronomToggleBtn, button[onclick="addAktualita()"], .drive-toolbar-btn, .projekt-wiki-btn, .klavesy-btn, .acct-tools button, .primary-btn, .backup-reminder button, .transit-row button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px !important; min-height: 32px !important; padding: 0 12px !important;
+    border-radius: var(--fl-r-ctl) !important; font-size: 13px !important; line-height: 18px !important; font-weight: 400 !important;
+    white-space: nowrap; box-sizing: border-box;
+  }
+  .pc-more, .inv-more { width: 32px; height: 32px !important; min-height: 32px !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
+  .kd-add { border-radius: var(--fl-r-ctl) !important; }
+  [hidden] { display: none !important; }
+  .acct-new, .acct-form-head, .acct-backdrop { display: none !important; }
+  .acct-table tr.aacc.open .acc-in { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acc-in .cancel-note { flex: 1 0 100%; }
+  input[type="file"] { min-height: 32px; padding: 3px 8px !important; border: 1px solid var(--fl-ctl-stroke) !important; border-radius: var(--fl-r-ctl) !important; background: var(--fl-ctl) !important; font-size: 13px !important; color: var(--fl-text-2); }
+  input[type="file"]::file-selector-button { margin-right: 10px; height: 24px; padding: 0 10px; border: 1px solid var(--fl-ctl-stroke); border-radius: 3px; background: var(--fl-card); color: var(--fl-text); font: inherit; font-size: 13px; cursor: pointer; }
+  /* pole: jedno zaoblení a výška 32 px všude. Pravidla pro Apple ve starém redesign.css mají !important a vysokou specificitu (kapsle 999 px, výška 38 px),
+     proto se tu specificita zvyšuje dvěma :not(#id). */
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]), select, textarea):not(#fl-a):not(#fl-b) { border-radius: var(--fl-r-ctl) !important; }
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]), select):not(#fl-a):not(#fl-b) { height: 32px !important; min-height: 32px !important; }
+  /* nadpis dialogu: vlevo, 20 px, plná barva (starý vzhled pro telefon ho měl šedý a na střed) */
+  .modal-content .modal-header, .modal-content .sheet-src { text-align: left !important; font-family: var(--fl-font-display); font-size: 20px !important; line-height: 28px !important; font-weight: 600 !important; color: var(--fl-text) !important; padding: 2px 0 14px !important; }
+  .btn-group button.ar-primary, .btn-group > .ar-primary { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; border-color: rgba(255, 255, 255, 0.08) !important; border-bottom-color: rgba(0, 0, 0, 0.4) !important; }
+  .btn-group button.ar-primary:hover { background: var(--fl-accent-hover) !important; }
+  .modal-content, .modal { background: var(--fl-card) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* dlouhé formuláře v dialogu: tlačítka Uložit / Zrušit zůstávají vidět dole, i když se obsah posouvá */
+  .modal-content .ev-foot, .modal-content > .btn-group:last-child, .modal-content > div > .btn-group:last-child { position: sticky; bottom: -18px; z-index: 4; margin: 12px -20px -18px; padding: 12px 20px; background: var(--fl-card); border-top: 1px solid var(--fl-divider); justify-content: flex-end; }
+  .st-add, #metronomToggleBtn, button[onclick="addAktualita()"] { background: var(--fl-ctl) !important; color: var(--fl-text) !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-stroke-bottom) !important; }
+  .st-add:hover, #metronomToggleBtn:hover, button[onclick="addAktualita()"]:hover { background: var(--fl-ctl-hover) !important; }
+  .cmd.icon, .klavesy-btn.icon { width: 32px; padding: 0 !important; }
+  .tbl-a .cmd { height: 24px !important; min-height: 24px !important; padding: 0 8px !important; }
+  .st-seg button, .pj-seg button, .prog-seg button, .doc-filters button, .acct-switch button, .zk-seg button, .view-toggle-btn, .ev-segb, .filter-btn, .detail-tabs button:not(.detail-tab) {
+    height: 28px !important; min-height: 28px !important; padding: 0 14px !important; font-size: 13px !important; line-height: 18px !important;
+    border-radius: 3px !important; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; box-sizing: border-box;
+  }
+  .st-seg, .pj-seg, .prog-seg, .doc-filters, .acct-switch, .zk-seg, .view-toggle, .ev-seg, .detail-tabs:not(:has(> .detail-tab)) { padding: 2px !important; gap: 2px !important; }
 }
 }
 
@@ -717,12 +757,6 @@ html:root:root:root:root:root:root:root:root:root body:not(#fl) {
 @keyframes fl-pane   { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
 @keyframes fl-ring   { to { transform: rotate(360deg); } }
 @keyframes fl-shimmer { to { background-position: -200% 0; } }
-
-/* zvýraznění pod kurzorem (Reveal): fluent.js nastavuje --mx / --my */
-@media (min-width: 769px) and (hover: hover) {
-  html:root:root:root:root:root:root:root:root:root:root body:not(#fl) .fl-reveal.fl-reveal { background-image: radial-gradient(120px circle at var(--mx, -200px) var(--my, -200px), color-mix(in srgb, var(--fl-text) 7%, transparent), transparent 70%) !important; }
-  html:root:root:root:root:root:root:root:root:root:root body:not(#fl) .fl-reveal.fl-card.fl-card { background-image: radial-gradient(220px circle at var(--mx, -400px) var(--my, -400px), color-mix(in srgb, var(--fl-accent) 7%, transparent), transparent 70%) !important; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   html:root body *, html:root body *::before, html:root body *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }

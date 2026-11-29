@@ -3,6 +3,11 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.4.2 (29. 11. 2026)
+- Počítač: sjednocená tlačítka (výška 32 px, písmo 13 px, zaoblení 4 px; přepínače voleb 28 px) a pole (výška 32 px, zaoblení 4 px, i telefon, adresa a soubor). Odstraněna světlá skvrna sledující myš (seká se).
+- Dialogy: nadpis vlevo a plnou barvou, hlavní tlačítko Uložit v barvě aplikace, dlouhý formulář akce má Uložit / Zrušit stále dole.
+- Telefon a tablet beze změny.
+
 ## 5.4.1 (29. 11. 2026)
 - Počítač: opravy rozložení po kontrole na šířkách 1100 až 1920 px. Přehled: nejbližší akce se řadí podle šířky hlavní části (název už se na užším okně nelámal po písmenech), matice docházky se vejde na 1366 px bez posouvání a na velkých obrazovkách se roztáhne dělená plocha i boční panel až ke kraji okna.
 - Akce: v úzkém kalendáři má přednost název před časem a schová se legenda; rozbalená akce má nadpisy zarovnané se sloupcem. Indikátor vybrané položky v panelu se neukáže, když je položka skrytá (Energie).
