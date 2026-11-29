@@ -81,3 +81,78 @@ html[data-platform="android"] .btn { background: var(--tint); border-radius: 20p
 .btn.danger { color: var(--err); }
 .leave { display: block; margin: 6px auto 0; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .onb-body { animation: none; } * { transition: none !important; } }
+
+/* ── Počítač (od 769 px): okno ve stylu Windows 11 / Fluent, shodné s desktopovou vrstvou fluent.css; telefon a tablet beze změny ── */
+@font-face { font-family: "Selawik"; font-weight: 400; font-style: normal; font-display: swap; src: url("fonts/selawik-400.woff2") format("woff2"); }
+@font-face { font-family: "Selawik"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/selawik-600.woff2") format("woff2"); }
+@media (min-width: 769px) {
+  html:root, html[data-platform="android"] { --bg: #f3f3f3; --card: #fff; --layer: #fafafa; --text: #1a1a1a; --muted: rgba(0, 0, 0, 0.6063); --sep: rgba(0, 0, 0, 0.0803); --stroke: rgba(0, 0, 0, 0.0578); --stroke-b: rgba(0, 0, 0, 0.1622); --hover: rgba(0, 0, 0, 0.0373); --tint: #007aff; --tint-text: #0062cc; --on-tint: #fff; --field: #fff; --err: #c42b1c; --ok: #0f7b0f; --r-card: 8px; --m: 0.167s; }
+  html:root.dark, html[data-platform="android"].dark { --bg: #202020; --card: #2d2d2d; --layer: #272727; --text: #fff; --muted: rgba(255, 255, 255, 0.7863); --sep: rgba(255, 255, 255, 0.0837); --stroke: rgba(255, 255, 255, 0.0698); --stroke-b: rgba(255, 255, 255, 0.0698); --hover: rgba(255, 255, 255, 0.0605); --tint: #4da3ff; --tint-text: #99c8ff; --on-tint: #000; --field: #373737; --err: #ff99a4; --ok: #6ccb5f; }
+  html, body, html[data-platform="android"] body { background: var(--bg); font: 14px/20px "Segoe UI Variable Text", "Segoe UI", "Selawik", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+  html:root { background: var(--bg) !important; }
+  #ten-tint { display: none; }
+  body { display: grid; place-items: center; min-height: 100dvh; padding: 32px 24px; }
+  main { width: 100%; max-width: 760px; min-height: 0; padding: 0; background: var(--card); border: 1px solid var(--stroke); border-radius: 8px; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12); overflow: clip; }
+  .onb-top { min-height: 0; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--sep); }
+  .onb-bar { gap: 6px; }
+  .onb-bar i { height: 3px; }
+  .onb-step { font-size: 12px; color: var(--muted); }
+  .onb-ghost { min-height: 32px; min-width: 0; padding: 0 12px; border-radius: 4px; color: var(--tint-text); font-size: 13px; font-weight: 400; }
+  .onb-ghost:hover:not(:disabled) { background: var(--hover); }
+  .onb-body { padding: 8px 32px 28px; }
+  h1, html[data-platform="android"] h1 { margin: 20px 0 4px; font: 600 28px/36px "Segoe UI Variable Display", "Segoe UI", "Selawik", system-ui, sans-serif; letter-spacing: 0; }
+  h2 { margin: 24px 0 8px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .lead { margin: 0 0 20px; max-width: 62ch; font-size: 14px; }
+  .hero { padding: 24px 0 0; max-width: 520px; margin: 0 auto; }
+  .hero .logo { width: 72px; height: 72px; margin-bottom: 16px; }
+  .hero .lead { margin-left: auto; margin-right: auto; }
+  .grp { background: transparent; border-radius: 0; overflow: visible; }
+  .grp:has(> .fld) { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .grp:has(> .fld) > .fld:only-child, .grp:has(> .fld:nth-child(3)) > .fld:first-child { grid-column: 1 / -1; }
+  .grp:has(> .row), .step-list { background: var(--layer); border: 1px solid var(--stroke); border-radius: 8px; overflow: hidden; }
+  .fld { padding: 0; }
+  .fld + .fld::before { display: none; }
+  .fld > span { font-size: 13px; color: var(--text); }
+  .fld input, .fld textarea { margin-top: 4px; padding: 0 10px; min-height: 32px; height: 32px; border: 1px solid var(--stroke); border-bottom-color: var(--stroke-b); border-radius: 4px; background: var(--field); font-size: 14px; transition: border-color var(--m); }
+  .fld textarea { height: auto; min-height: 64px; padding: 5px 10px; resize: vertical; }
+  .fld input:hover, .fld textarea:hover { background: var(--hover); }
+  .fld input:focus, .fld textarea:focus { border-bottom: 2px solid var(--tint); padding-bottom: 0; }
+  .fld textarea:focus { padding-bottom: 4px; }
+  .fld:focus-within { background: transparent; }
+  .fld.bad input, .fld.bad textarea { border-color: var(--err); }
+  .err { margin: 8px 0 0; font-size: 13px; }
+  .hint { margin: 8px 0 0; font-size: 13px; }
+  .chips, .store { padding: 0; gap: 8px; }
+  .chip, .store a { min-height: 32px; padding: 0 16px; border: 1px solid var(--stroke); border-bottom-color: var(--stroke-b); border-radius: 4px; background: var(--field); font-size: 13px; font-weight: 400; }
+  .chip:hover, .store a:hover { background: var(--hover); }
+  .chip[aria-pressed="true"] { background: var(--tint); border-color: var(--tint); color: var(--on-tint); }
+  .row { padding: 10px 16px; }
+  .row small { font-size: 12px; color: var(--muted); }
+  .av { width: 40px; height: 40px; background: var(--tint); color: var(--on-tint); }
+  details { margin-top: 16px; padding: 0 16px; background: var(--layer); border: 1px solid var(--stroke); border-radius: 8px; }
+  summary { min-height: 40px; font-weight: 600; }
+  details ol { font-size: 13px; }
+  details h3 { color: var(--text); font-size: 13px; }
+  .doc { min-height: 56px; padding: 8px 16px; background: var(--layer); border: 1px solid var(--stroke); border-radius: 8px; }
+  .doc:hover { background: var(--hover); }
+  .docic, html[data-platform="android"] .docic { width: 36px; height: 36px; border-radius: 4px; background: #c42b1c; color: #fff; font-size: 11px; }
+  .terms { max-height: 220px; padding: 12px 16px; background: var(--layer); border: 1px solid var(--stroke); border-radius: 8px; }
+  .check { margin: 16px 0 0; font-size: 14px; }
+  .check input { width: 18px; height: 18px; }
+  .terms:focus-visible, .onb-ghost:focus-visible, .chip:focus-visible, .btn:focus-visible, .store a:focus-visible, summary:focus-visible, .doc:focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
+  .dot, .dot.n { width: 22px; height: 22px; font-size: 12px; }
+  .step-list { padding: 4px 16px; }
+  .dock { position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 0; padding: 14px 32px; background: var(--layer); border-top: 1px solid var(--sep); }
+  .btn, html[data-platform="android"] .btn { display: inline-flex; width: auto; min-width: 120px; min-height: 32px; height: 32px; margin: 0; padding: 0 16px; border: 1px solid var(--tint); border-radius: 4px; background: var(--tint); color: var(--on-tint); font-size: 13px; font-weight: 400; text-decoration: none; order: 3; transition: background var(--m); }
+  .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--tint) 90%, #fff); }
+  .btn:disabled { opacity: 0.4; }
+  .btn.sec { order: 2; margin: 0; border-color: var(--stroke); border-bottom-color: var(--stroke-b); background: var(--field); color: var(--text); }
+  .btn.sec:hover:not(:disabled) { background: var(--hover); }
+  .btn.danger { color: var(--err); }
+  .leave { order: 1; margin: 0 auto 0 0; min-height: 32px; padding: 0 12px; border-radius: 4px; font-size: 13px; text-decoration: none; line-height: 32px; }
+  .leave:hover { background: var(--hover); color: var(--text); }
+  .hero + .dock { flex-direction: column; align-items: center; justify-content: center; background: transparent; border-top: 0; padding: 8px 32px 36px; }
+  .hero + .dock > * { order: 0; margin: 0; }
+  .hero + .dock .btn { min-width: 280px; }
+  .hero + .dock .leave { line-height: 32px !important; text-align: center; }
+}
