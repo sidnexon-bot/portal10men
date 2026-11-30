@@ -3,6 +3,9 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.5.0 (30. 11. 2026)
+- Detail akce, záložka Info: mezi řádky údajů a tlačítkem Navigovat je okno s mapou Google podle pole Místo (u akcí bez místa se nezobrazí). Odkaz „Mapy“ v rohu otevře celou mapu.
+
 ## 5.4.3 (29. 11. 2026)
 - Počítač: žádost o členství (onboarding.html) má vlastní rozložení ve stylu Windows 11: okno uprostřed, pole ve dvou sloupcích, tlačítka v liště dole, Fluent barvy a písmo, světlý i tmavý režim. Telefon beze změny.
 

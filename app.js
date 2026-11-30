@@ -3621,6 +3621,11 @@ async function openEvent(id){
             <span class="info-value" style="white-space:pre-wrap">${escapeHtml(event.NOTE)}</span>
           </div>
           ` : ""}
+          ${event.PLACE ? `
+            <div class="event-map" style="margin-top:12px;border-radius:14px;overflow:hidden;background:var(--btn-bg)">
+              <iframe title="Mapa: ${escapeHtml(event.PLACE)}" src="https://www.google.com/maps?q=${encodeURIComponent(event.PLACE)}&hl=cs&z=15&output=embed" width="100%" height="180" style="display:block;border:0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+            </div>
+          ` : ""}
    
           ${(event.PLACE || event.CALL_URL) ? `
             <div class="btn-group" style="margin-top:12px">
