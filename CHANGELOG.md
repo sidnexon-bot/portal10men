@@ -3,6 +3,9 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.5.1 (1. 12. 2026)
+Stavový řádek iPhonu (aplikace na ploše) teď sleduje režim aplikace, ne systému, stejně jako v 10chat: stránka jde pod průhledný stavový řádek (`apple-mobile-web-app-status-bar-style` = `black-translucent`, `viewport-fit=cover`), takže světlý nebo tmavý režim přepnutý v aplikaci změní i lištu nahoře. Obsah se odsadí o bezpečnou zónu, přilepené záhlaví drží pod ní a pevný proužek zakrývá obsah, který se pod stavovým řádkem posouvá. Barva lišty se přepíná i při změně třídy `dark` na `html` (platform.js), ne jen na `body`. Přihlašovací a úvodní stránka mají stejné nastavení.
+
 ## 5.5.0 (30. 11. 2026)
 - Detail akce, záložka Info: mezi řádky údajů a tlačítkem Navigovat je okno s mapou Google podle pole Místo (u akcí bez místa se nezobrazí). Odkaz „Mapy“ v rohu otevře celou mapu.
 

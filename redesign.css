@@ -1840,3 +1840,12 @@ body.dark .kdo-pick > summary { background: #1c1c1f; border-color: #2a2a2e; }
 html[data-platform="android"] .kdo-pick > summary { border: 0; background: var(--and-fieldbg, #f1f3f8); }
 .kdo-list { padding: 0 4px 4px; }
 .kdo-pick .av-line { margin-top: 0; }
+
+/* ── Stavový řádek iPhonu v aplikaci na ploše ───────────────────────────
+   Stejně jako v 10chat: stránka jde pod průhledný stavový řádek (apple-mobile-web-app-status-bar-style = black-translucent
+   a viewport-fit=cover), barvu mu tedy dává pozadí stránky a sleduje režim aplikace, ne systému. Obsah se odsadí o bezpečnou
+   zónu, přilepené záhlaví drží pod ní a pevný proužek #ten-tint (platform.js) zakrývá obsah, který se pod stavovým řádkem posouvá.
+   Mimo iPhone s výřezem jsou všechny hodnoty env() nulové a nic se nemění. */
+body { padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+header { top: env(safe-area-inset-top, 0px); }
+@media (display-mode: standalone) { #ten-tint { z-index: 99 !important; height: env(safe-area-inset-top, 0px) !important; } }

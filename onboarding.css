@@ -156,3 +156,4 @@ html[data-platform="android"] .btn { background: var(--tint); border-radius: 20p
   .hero + .dock .btn { min-width: 280px; }
   .hero + .dock .leave { line-height: 32px !important; text-align: center; }
 }
+@media (display-mode: standalone) { #ten-tint { z-index: 99 !important; height: env(safe-area-inset-top, 0px) !important; } }
