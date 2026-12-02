@@ -2133,7 +2133,9 @@ function evFormHtml(isEdit, id, event, dateVal){
   const multi = !!event.DATE_END
   const dateEnd = event.DATE_END ? new Date(event.DATE_END).toISOString().substring(0, 10) : ""
   const status = event.STATUS === "Proběhlá" ? "Proběhlá" : "Plánovaná"
-  const notify = (() => { try{ return localStorage.getItem("tenEvNotify") !== "0" }catch(e){ return true } })()
+  // hovor naplánovaný v 10chat (odkaz na hovor v poli Online): oznámení na Discord je ve výchozím stavu vypnuté, 10chat je nástupce Discordu
+  const chatCall = isEdit && isChatCallUrl(event.CALL_URL)
+  const notify = chatCall ? false : (() => { try{ return localStorage.getItem("tenEvNotify") !== "0" }catch(e){ return true } })()
   return `
   <h2>${isEdit ? "Upravit akci" : "Nová akce"}</h2>
   <div class="card ev">
@@ -2197,7 +2199,9 @@ function evTypeHtml(sel){
     EV_TYPES.map((t, k) => `<button type="button" role="radio" class="ev-segb${k === i ? " on" : ""}" aria-checked="${k === i}" data-t="${t}" onclick="evOnType('${jsArg(t)}', this)"><span>${t === "Jiná akce" ? "Jiná" : t}</span></button>`).join("") + `</div>`
 }
 
-const evNotify = () => { const v = !!document.getElementById("fNotify")?.checked; try{ localStorage.setItem("tenEvNotify", v ? "1" : "0") }catch(e){} return v }
+const isChatCallUrl = u => /\/10chat\/#\/call\//.test(u || "")
+// volba u hovoru z 10chat se do výchozího nastavení ostatních akcí nepřenáší
+const evNotify = () => { const v = !!document.getElementById("fNotify")?.checked; if(!isChatCallUrl(window.EDIT_EVENT?.CALL_URL)){ try{ localStorage.setItem("tenEvNotify", v ? "1" : "0") }catch(e){} } return v }
 function evSmazat(id){ if(guardedClose("eventFormModal")) deleteEvent(id) }
 function evMulti(on){ const w = document.getElementById("evEndWrap"); if(w) w.style.display = on ? "block" : "none"; if(!on){ const e = document.getElementById("fDateEnd"); if(e) e.value = "" } evKdyUpdate() }
 function evOnline(on){ const w = document.getElementById("evCallWrap"); if(w) w.style.display = on ? "block" : "none"; if(!on){ const e = document.getElementById("fCallUrl"); if(e) e.value = "" } }

@@ -3,6 +3,9 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.5.2 (2. 12. 2026)
+U akce s hovorem naplánovaným v 10chat (v poli „Odkaz na online call“ je odkaz na hovor v 10chat) je přepínač „Poslat do Discordu“ ve formuláři ve výchozím stavu vypnutý. Jeho volba se nepřenáší do výchozího nastavení ostatních akcí.
+
 ## 5.5.1 (1. 12. 2026)
 Stavový řádek iPhonu (aplikace na ploše) teď sleduje režim aplikace, ne systému, stejně jako v 10chat: stránka jde pod průhledný stavový řádek (`apple-mobile-web-app-status-bar-style` = `black-translucent`, `viewport-fit=cover`), takže světlý nebo tmavý režim přepnutý v aplikaci změní i lištu nahoře. Obsah se odsadí o bezpečnou zónu, přilepené záhlaví drží pod ní a pevný proužek zakrývá obsah, který se pod stavovým řádkem posouvá. Barva lišty se přepíná i při změně třídy `dark` na `html` (platform.js), ne jen na `body`. Přihlašovací a úvodní stránka mají stejné nastavení.
 
