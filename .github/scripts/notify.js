@@ -2,9 +2,20 @@ const https = require('https');
 
 const FIREBASE_URL = 'https://base-39f52-default-rtdb.europe-west1.firebasedatabase.app';
 
+// Každá zpráva pro Discord se zapíše i do 10chat (/chat/notices, záložka Oznámení). Zápis nikdy neblokuje Discord.
+// Zpětné doplnění (jednorázově, mimo GitHub): AS_OF=<ISO čas> NOTICE_ONLY=1 NOTICE_SRC=backfill (zapíše jen do 10chat, nic neposílá do Discordu).
+const NOTICE_ONLY = process.env.NOTICE_ONLY === '1';
+const NOTICE_SRC  = process.env.NOTICE_SRC || '10base';
+const AS_OF       = process.env.AS_OF ? new Date(process.env.AS_OF) : null;
+let MEMBERS = [];
+
+function fbUrl(path){
+  return FIREBASE_URL + path + '.json?auth=' + process.env.FIREBASE_SECRET;
+}
+
 function fbGet(path){
   return new Promise((resolve, reject) => {
-    const url = FIREBASE_URL + path + '.json?auth=' + process.env.FIREBASE_SECRET;
+    const url = fbUrl(path);
     https.get(url, res => {
       let data = '';
       res.on('data', chunk => data += chunk);
@@ -13,7 +24,59 @@ function fbGet(path){
   });
 }
 
-function sendDiscord(message, config){
+function fbPost(path, obj){
+  return new Promise((resolve, reject) => {
+    const body = JSON.stringify(obj);
+    const u = new URL(fbUrl(path));
+    const req = https.request({hostname: u.hostname, path: u.pathname + u.search, method: 'POST', headers: {'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body)}}, res => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => resolve({status: res.statusCode, data}));
+    });
+    req.on('error', reject);
+    req.write(body);
+    req.end();
+  });
+}
+
+// druh a nadpis oznámení v 10chat podle textu zprávy
+const NOTICE_KINDS = [
+  ['reminder_today',       'Dnes je akce',          /Dnes je \*\*/],
+  ['reminder_program',     'Akce bez programu',     /je za 5 dní a nemá program/],
+  ['reminder_attendance',  'Docházka na akci',      /je za 5 dní\. Kluci/],
+  ['reminder_missing',     'Chybí docházka',        /Zítra je \*\*/],
+  ['reminder_tomorrow',    'Zítra je akce',         /Zítra: \*\*/],
+  ['weekly',               'Přehled týdne',         /Přehled akcí na příští týden|Příští týden nemáme/]
+];
+
+function noticeOf(message){
+  const hit = NOTICE_KINDS.find(k => k[2].test(message)) || ['info', 'Oznámení z 10base'];
+  let text = String(message)
+    .replace(/<@&\d+>/g, '')
+    .replace(/<@!?(\d+)>/g, (m, id) => {
+      const mem = MEMBERS.find(x => x && String(x.discord_id || '').replace(/"/g, '').trim() === id);
+      return '@' + (mem && mem.name ? mem.name : 'člen');
+    })
+    .replace(/@(everyone|here)/g, '')
+    .replace(/^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, '')
+    .trim();
+  if(hit[0] === 'weekly') text = text.replace(/^[^\n]*Přehled akcí na příští týden[^\n]*\n+/, '');
+  return {ts: (AS_OF || new Date()).getTime(), kind: hit[0], title: hit[1], text: text.slice(0, 2000), src: NOTICE_SRC};
+}
+
+async function saveNotice(message){
+  try{
+    const r = await fbPost('/chat/notices', noticeOf(message));
+    console.log('10chat notice:', r.status);
+  }catch(e){ console.error('10chat notice failed:', e.message); }
+}
+
+async function sendDiscord(message, config){
+  if(!NOTICE_ONLY) await postDiscord(message, config);
+  await saveNotice(message);
+}
+
+function postDiscord(message, config){
   return new Promise((resolve, reject) => {
     const webhookUrl = process.env.DISCORD_WEBHOOK;
     if(!webhookUrl){ resolve(); return; }
@@ -55,13 +118,14 @@ async function main(){
   const config    = await fbGet('/config');
 
   if(!akce || !members) return;
+  MEMBERS = Object.values(members);
 
   const roleId = config && config.discord_role_id
     ? String(config.discord_role_id).replace(/"/g, '').trim()
     : null;
   const rolePing = roleId ? ('<@&' + roleId + '>') : '';
 
-  const now = new Date();
+  const now = AS_OF || new Date();
   const events = Object.values(akce);
   const progEntries     = program   ? Object.values(program)   : [];
   const dochazkaEntries = dochazka  ? Object.values(dochazka)  : [];
@@ -122,7 +186,8 @@ async function main(){
         return !zaznam || !zaznam.status;
       });
 
-      if(nevyplneni.length > 0){
+      // seznam těch, kdo ještě nevyplnili docházku, se zpětně složit nedá (členové ji mezitím doplnili)
+      if(nevyplneni.length > 0 && NOTICE_SRC !== 'backfill'){
         const mentions = nevyplneni.map(m => {
           const discordId = m.discord_id
             ? String(m.discord_id).replace(/"/g, '').trim()
