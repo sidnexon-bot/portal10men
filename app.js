@@ -1578,14 +1578,14 @@ function ukolyMojeHtml(myTasks){
         ${myTasks.length ? myTasks.map((t, idx) => {
           const late = t.datum && t.datum < myToday
           const border = idx < myTasks.length - 1 ? "border-bottom:1px solid var(--card-border);" : ""
-          const sub = [t.kind === "marketing" ? "Marketing · " + mkKanalyText(t) + (t.akceNazev ? " · " + t.akceNazev : "") : "Úkol sboru",
+          const sub = [t.kind === "marketing" ? "Marketing · " + mkKanalyText(t) + (t.akceNazev ? " · " + t.akceNazev : "") : "",
                        t.datum ? mkWhen(t) : ""].filter(Boolean).map(escapeHtml).join(" · ")
           const open = t.kind === "marketing" ? `openEvent('${escapeHtml(t.akceId)}')` : ""
           return `<div style="padding:12px 16px;${border}display:flex;align-items:flex-start;gap:10px">
             <input type="checkbox" aria-label="Hotovo: ${escapeHtml(t.text)}" onchange="finishMyTask('${jsArg(t.kind)}','${jsArg(t.akceId || "")}','${jsArg(t.id)}')" style="width:auto;margin-top:3px">
             <div style="flex:1;min-width:0;${open ? "cursor:pointer" : ""}" ${open ? `onclick="${open}"` : ""}>
               <div style="font-size:14px;font-weight:600">${escapeHtml(t.text)}</div>
-              <div class="small">${sub}${late ? ` · <span style="color:#ff3b30;font-weight:600">po termínu</span>` : ""}</div>
+              ${sub || late ? `<div class="small">${sub}${late ? `${sub ? " · " : ""}<span style="color:#ff3b30;font-weight:600">po termínu</span>` : ""}</div>` : ""}
             </div>
           </div>`
         }).join("") : `<div style="padding:14px 16px"><p class="notice" style="margin:0">Nic ti nepřipadlo.</p></div>`}
@@ -1622,7 +1622,7 @@ function ukolyVsechnyHtml(todos, mkAll){
             const myToday    = new Date().toLocaleDateString("sv-SE")
             const late       = !done && t.deadline && t.deadline < myToday
             const isAdmin    = MEMBER_ROLE === "ADMIN"
-            const sub        = ["Úkol sboru", t.deadline ? formatDate(t.deadline) : ""].filter(Boolean).map(escapeHtml).join(" · ")
+            const sub        = [t.deadline ? formatDate(t.deadline) : ""].filter(Boolean).map(escapeHtml).join(" · ")
             return `<div
               style="padding:12px 16px;${border}cursor:${isAdmin ? "pointer" : "default"}${isSelected ? ";background:var(--card-selected)" : ""}"
               onclick="${isAdmin ? "selectTodo('" + jsArg(t.id) + "')" : ""}"
@@ -1631,7 +1631,7 @@ function ukolyVsechnyHtml(todos, mkAll){
                 <input type="checkbox" ${done ? "checked" : ""} ${isAdmin ? "" : "disabled"} aria-label="Hotovo: ${escapeHtml(t.text)}" onclick="event.stopPropagation()" onchange="toggleTodo('${jsArg(t.id)}',this.checked)" style="width:auto;margin-top:3px">
                 <div style="flex:1;min-width:0">
                   <div style="font-size:14px;font-weight:600;${done ? "text-decoration:line-through;color:var(--muted)" : ""}">${escapeHtml(t.text)}</div>
-                  <div class="small">${sub}${late ? ` · <span style="color:#ff3b30;font-weight:600">po termínu</span>` : ""}</div>
+                  ${sub || late ? `<div class="small">${sub}${late ? `${sub ? " · " : ""}<span style="color:#ff3b30;font-weight:600">po termínu</span>` : ""}</div>` : ""}
                   ${t.assignee ? `<div class="small av-line" style="${isMine(t.assignee) ? "color:var(--blue,#007aff);font-weight:600" : ""}">${avHtml(t.assignee.name, "s")}${escapeHtml(assigneeLabel(t.assignee))}</div>` : ""}
                 </div>
                 ${isSelected ? `<div style="color:#007aff;font-size:20px">✓</div>` : ""}

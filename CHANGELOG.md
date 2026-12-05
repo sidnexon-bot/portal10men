@@ -3,6 +3,9 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.5.4 (5. 12. 2026)
+Na kartě Úkoly se u společných úkolů už nepíše „Úkol sboru“ (úkoly s vazbou na akci mají dál řádek „Marketing · kanál · akce“). Je-li u úkolu termín, ukáže se jen on; úkol bez termínu nemá pod názvem prázdný řádek.
+
 ## 5.5.3 (4. 12. 2026)
 Bezpečnost a opravy po celkové diagnostice.
 - Role se po spuštění ověří v databázi (`/rolesByUid`): změna role se projeví bez odhlášení. Role Owner má v aplikaci stejné funkce jako ADMIN (v databázi je má už dřív).
