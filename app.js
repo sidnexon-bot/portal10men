@@ -1527,9 +1527,9 @@ function mkSumWhen(at){
   const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000)
   return (days === 0 ? "dnes" : days === 1 ? "včera" : d.getDate() + ". " + (d.getMonth() + 1) + ".") + " " + t
 }
-function mkSumRows(items){
-  return items.map(t => `<div style="padding:5px 16px 5px 30px;position:relative;font-size:15px;line-height:21px">
-    <span style="position:absolute;left:16px;top:14px;width:6px;height:6px;border-radius:50%;background:var(--blue,#007aff)"></span>${escapeHtml(t)}</div>`).join("")
+// oddíl se píše ve větách: položky z dokumentu se spojí do jednoho odstavce
+function mkSumText(items){
+  return `<div style="padding:4px 16px;font-size:15px;line-height:21px">${escapeHtml(items.join(" "))}</div>`
 }
 function mkSumInner(s, state, note){
   const when = s ? mkSumWhen(s.at) : ""
@@ -1537,10 +1537,11 @@ function mkSumInner(s, state, note){
     <span style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--blue,#007aff)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="AI" role="img"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Shrnutí od Marka</span><span class="small" style="font-weight:400;text-transform:none;letter-spacing:normal">${escapeHtml(state === "refresh" ? "obnovuji…" : when)}</span></div>`
   let body
   if(s){
-    const pro = Array.isArray(s.pro_tebe) ? s.pro_tebe : [], skup = Array.isArray(s.ve_skupine) ? s.ve_skupine : []
+    const pro = Array.isArray(s.pro_tebe) ? s.pro_tebe : [], skup = Array.isArray(s.ve_skupine) ? s.ve_skupine : [], prak = Array.isArray(s.prakticky) ? s.prakticky : []
     body = `<div class="small" style="padding:10px 16px 2px;font-weight:600">Pro tebe</div>
-      ${pro.length ? mkSumRows(pro) : `<div class="small" style="padding:4px 16px">Nic, co by na tebe čekalo.</div>`}
-      ${skup.length ? `<div class="small" style="padding:12px 16px 2px;font-weight:600">Ve skupině</div>${mkSumRows(skup)}` : ""}`
+      ${pro.length ? mkSumText(pro) : `<div class="small" style="padding:4px 16px">Nic, co by na tebe čekalo.</div>`}
+      ${prak.length ? `<div class="small" style="padding:12px 16px 2px;font-weight:600">K nejbližší akci</div>${mkSumText(prak)}` : ""}
+      ${skup.length ? `<div class="small" style="padding:12px 16px 2px;font-weight:600">Ve skupině</div>${mkSumText(skup)}` : ""}`
   }else if(state === "error"){
     body = `<div class="small" style="padding:10px 16px 0">Shrnutí se teď nepodařilo načíst.</div>`
   }else{

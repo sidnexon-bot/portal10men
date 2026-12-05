@@ -3,6 +3,9 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.7.0 (6. 12. 2026)
+Shrnutí od Marka nově obsahuje oddíl „K nejbližší akci“ s praktickými informacemi o nejbližším koncertu, soustředění, soutěži apod. (do 21 dnů): kdy a kde, tvoje odpověď, sraz, oblečení, doprava, strava a spacáky, a v posledním týdnu i harmonogram. Nejbližší zkouška zůstává v části „Pro tebe“. Kdo má u akce Nepřijdu, vidí jen základní řádek. Text shrnutí je ve větách (souvislý odstavec u každého oddílu), ne v odrážkách.
+
 ## 5.6.0 (6. 12. 2026)
 Nová karta Shrnutí od Marka na Přehledu.
 - Marek každé ráno (kolem 6:00) shrne, co je potřeba udělat ty („Pro tebe“: nevyplněná docházka, úkoly po termínu nebo s blížícím se termínem, nejbližší akce) a co se děje ve skupině („Ve skupině“: obsazení nejbližších akcí, slabší hlasy, nová aktualita, úkoly bez zodpovědného).
