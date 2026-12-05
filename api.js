@@ -1462,6 +1462,24 @@ async function notifyServer(body){
   }
 }
 
+// Shrnutí od Marka (karta na Přehledu): hotový text skládá server (functions/marekSummary.js), klient ho jen čte; refresh = ruční obnovení
+const SUMMARY_URL = "https://us-central1-base-39f52.cloudfunctions.net/marekSummary"
+async function marekSummaryFetch(refresh){
+  try{
+    const token = await auth.currentUser.getIdToken()
+    const res = await fetch(SUMMARY_URL, {
+      method: refresh ? "POST" : "GET",
+      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+      body: refresh ? JSON.stringify({refresh: true}) : undefined
+    })
+    const data = await res.json().catch(() => ({}))
+    return {...data, status: res.status}
+  }catch(err){
+    return {status: 0, error: err.message}
+  }
+}
+window.marekSummaryFetch = marekSummaryFetch
+
 // /config obsahuje i tajemství (webhook, API klíče), která pravidla DB klientům nedají; čtou se jen tyto klíče
 const PUBLIC_CONFIG_KEYS = ["payment_account", "payment_iban", "payment_instructions", "payment_qr_url", "discord_role_id", "todo_sablony"]
 async function getPublicConfig(){

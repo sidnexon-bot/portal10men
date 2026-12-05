@@ -10,6 +10,7 @@ import { database, auth, ref, get, set } from "./firebase.js"
 
 const LS = "10base-theme", LSS = "10base-settings", SB = "10base-sidebar-collapsed"
 const CARDS = [
+  { id: "marek", title: "Shrnutí od Marka", desc: "Denní přehled od Marka: co ti chybí a co se děje ve skupině" },
   { id: "todos", title: "Úkoly", desc: "Moje úkoly a společné úkoly sboru (přepínač Moje / Všechny)" },
   { id: "nearest", title: "Nejbližší akce", desc: "Nejbližší akce s tvou docházkou" },
   { id: "aktuality", title: "Aktuality", desc: "Zprávy pro celý sbor" },

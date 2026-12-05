@@ -1459,7 +1459,9 @@ async function renderDashboard(){
       `
 
    // karty podle nastavení (Nastavení > Přehled): pořadí a výběr; na počítači do dvou sloupců zleva doprava
+   const marekHtml = mkSumCardHtml()
    const DASH = {
+     marek:     marekHtml,
      nearest:   nearestEventHtml,
      spring:    springHtml,
      aktuality: aktualityHtml,
@@ -1477,12 +1479,12 @@ async function renderDashboard(){
    }else if(evSplit() && isDesktop && window.tenSettings?.isDefaultDash()){
      // počítač: hlavní plocha (nejbližší akce, docházka skupiny, kontakty) a vpravo panel Úkoly, Aktuality a Akce v sezonách
      html += `<div class="dash-ws"><div class="dash-main"><div class="dash-hero">${nearestEventHtml}</div>${DASH.heatmap}${DASH.contacts}</div>
-       <aside class="dash-side">${todosHtml}${aktualityHtml}${springHtml}${autumnHtml}</aside></div>`
+       <aside class="dash-side">${marekHtml}${todosHtml}${aktualityHtml}${springHtml}${autumnHtml}</aside></div>`
    }else if(isDesktop && window.tenSettings?.isDefaultDash()){
      // výchozí Přehled: rozložení beze změny
      // dva nezávislé sloupce, aby pod nižší kartou nevznikala mezera
      html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;margin-bottom:24px">`
-     html += `<div>${todosHtml}${nearestEventHtml}${aktualityHtml}</div><div>${springHtml}${autumnHtml}</div></div>`
+     html += `<div>${marekHtml}${todosHtml}${nearestEventHtml}${aktualityHtml}</div><div>${springHtml}${autumnHtml}</div></div>`
      html += DASH.heatmap + DASH.contacts
    }else if(isDesktop){
      let run = []
@@ -1504,12 +1506,73 @@ async function renderDashboard(){
    container().innerHTML = html
    evSegObserve(container())
    restoreScroll(scroll)
+   mkSumStart()
 
   }catch(err){
     setError("Chyba při načítání přehledu: " + (err?.message || err))
   }
 
 }
+
+// ── Shrnutí od Marka (karta na Přehledu) ──
+// Text skládá server jednou denně (functions/marekSummary.js); karta ukáže poslední uložený (localStorage) a hned ho obnoví ze serveru.
+const mkSumLogin = () => { try{ return String(JSON.parse(localStorage.getItem("10base_user") || "null")?.email || "").toLowerCase() }catch(e){ return "" } }
+const mkSumKey = () => "10base-marek-sum:" + mkSumLogin()
+function mkSumCached(){ try{ return JSON.parse(localStorage.getItem(mkSumKey()) || "null") }catch(e){ return null } }
+function mkSumSave(s){ try{ localStorage.setItem(mkSumKey(), JSON.stringify(s)) }catch(e){ /* bez uložení */ } }
+function mkSumWhen(at){
+  if(!at) return ""
+  const d = new Date(at), now = new Date()
+  const t = d.toLocaleTimeString("cs-CZ", {hour: "2-digit", minute: "2-digit"})
+  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000)
+  return (days === 0 ? "dnes" : days === 1 ? "včera" : d.getDate() + ". " + (d.getMonth() + 1) + ".") + " " + t
+}
+function mkSumRows(items){
+  return items.map(t => `<div style="padding:5px 16px 5px 30px;position:relative;font-size:15px;line-height:21px">
+    <span style="position:absolute;left:16px;top:14px;width:6px;height:6px;border-radius:50%;background:var(--blue,#007aff)"></span>${escapeHtml(t)}</div>`).join("")
+}
+function mkSumInner(s, state, note){
+  const when = s ? mkSumWhen(s.at) : ""
+  const head = `<div class="event-label" style="padding:16px 16px 0;display:flex;justify-content:space-between;align-items:center">
+    <span style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--blue,#007aff)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="AI" role="img"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Shrnutí od Marka</span><span class="small" style="font-weight:400;text-transform:none;letter-spacing:normal">${escapeHtml(state === "refresh" ? "obnovuji…" : when)}</span></div>`
+  let body
+  if(s){
+    const pro = Array.isArray(s.pro_tebe) ? s.pro_tebe : [], skup = Array.isArray(s.ve_skupine) ? s.ve_skupine : []
+    body = `<div class="small" style="padding:10px 16px 2px;font-weight:600">Pro tebe</div>
+      ${pro.length ? mkSumRows(pro) : `<div class="small" style="padding:4px 16px">Nic, co by na tebe čekalo.</div>`}
+      ${skup.length ? `<div class="small" style="padding:12px 16px 2px;font-weight:600">Ve skupině</div>${mkSumRows(skup)}` : ""}`
+  }else if(state === "error"){
+    body = `<div class="small" style="padding:10px 16px 0">Shrnutí se teď nepodařilo načíst.</div>`
+  }else{
+    body = `<div class="small" style="padding:10px 16px 0">Marek připravuje shrnutí…</div>`
+  }
+  const foot = `<div style="padding:12px 16px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center">
+    <a href="${MAREK_URL}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:var(--blue,#007aff);font-weight:600;font-size:14px;text-decoration:none">Zeptat se Marka ›</a>
+    <a href="#" onclick="mkSumRefresh();return false" style="color:var(--blue,#007aff);font-weight:600;font-size:14px;text-decoration:none">${state === "error" ? "Zkusit znovu" : "Obnovit"}</a>
+    ${note ? `<span class="small" style="flex-basis:100%">${escapeHtml(note)}</span>` : ""}</div>`
+  return head + body + foot
+}
+// Admin přepnutý na jiného člena by viděl shrnutí sebe, ne toho člena: v tom případě se karta nezobrazí.
+function mkSumCardHtml(){
+  if(MEMBER_EMAIL && mkSumLogin() && String(MEMBER_EMAIL).toLowerCase() !== mkSumLogin()) return ""
+  const c = mkSumCached()
+  return `<div class="card dash-marek" id="mkSum" style="padding:0">${mkSumInner(c, c ? "" : "loading")}</div>`
+}
+async function mkSumLoad(refresh){
+  const el = document.getElementById("mkSum")
+  if(!el) return
+  const had = mkSumCached()
+  if(refresh) el.innerHTML = mkSumInner(had, "refresh")
+  const r = await window.marekSummaryFetch(refresh)
+  const now = document.getElementById("mkSum")   // Přehled se mezitím mohl překreslit
+  if(!now) return
+  if(r.status === 403){ now.remove(); return }   // host: karta se nezobrazuje
+  if(r.summary){ mkSumSave(r.summary); now.innerHTML = mkSumInner(r.summary, "", r.status === 429 ? r.error : ""); return }
+  now.innerHTML = had ? mkSumInner(had, "", refresh ? (r.error || "Obnovení se nepodařilo.") : "") : mkSumInner(null, "error")
+}
+const mkSumStart = () => { mkSumLoad(false) }
+const mkSumRefresh = () => { mkSumLoad(true) }
+window.mkSumRefresh = mkSumRefresh
 
 function toggleDashboardEvent(){
   toggleAccordion("dashEventDetail", "chevronDashEvent")

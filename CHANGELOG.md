@@ -3,6 +3,13 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.6.0 (6. 12. 2026)
+Nová karta Shrnutí od Marka na Přehledu.
+- Marek každé ráno (kolem 6:00) shrne, co je potřeba udělat ty („Pro tebe“: nevyplněná docházka, úkoly po termínu nebo s blížícím se termínem, nejbližší akce) a co se děje ve skupině („Ve skupině“: obsazení nejbližších akcí, slabší hlasy, nová aktualita, úkoly bez zodpovědného).
+- Fakta skládá server z dat v databázi; Marek je jen přeformuluje. Když model nefunguje, zobrazí se věty složené přímo z faktů.
+- Odkaz Obnovit shrnutí přepočítá (nejvýš 3× denně, nejdřív po minutě). Zeptat se Marka otevře chat s Markem.
+- Kartu lze skrýt nebo přesunout v Nastavení > Přehled. Hostům se nezobrazuje. Admin přepnutý na jiného člena ji nevidí.
+
 ## 5.5.4 (5. 12. 2026)
 Na kartě Úkoly se u společných úkolů už nepíše „Úkol sboru“ (úkoly s vazbou na akci mají dál řádek „Marketing · kanál · akce“). Je-li u úkolu termín, ukáže se jen on; úkol bez termínu nemá pod názvem prázdný řádek.
 
