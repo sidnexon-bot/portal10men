@@ -1082,13 +1082,6 @@ async function deleteCollection(id){
   return {status: "deleted"}
 }
 
-async function verifyPin(params){
-  const members = await dbGet("/members")
-  const member  = objToArray(members).find(m => m.email === params.email)
-  if(!member) return {success: false}
-  return {success: String(member.pin) === String(params.pin)}
-}
-
 async function getLastModified(){
   const dochazka = await dbGet("/dochazka")
   const akce     = await dbGet("/akce")
@@ -1701,6 +1694,13 @@ async function decideMemberRequest(body){
   return json
 }
 
+// Aktuální role přihlášeného z databáze (/rolesByUid drží server podle /members); aplikace si ji porovná s rolí uloženou při přihlášení
+async function myRole(){
+  const user = auth.currentUser || await new Promise(resolve => { const off = onAuthStateChanged(auth, u => { off(); resolve(u) }) })
+  if(!user) return null
+  return await dbGet("/rolesByUid/" + user.uid)
+}
+
 async function api(action, params = {}){
   switch(action){
     case "members":          return await getMembers()
@@ -1744,7 +1744,7 @@ async function api(action, params = {}){
     case "setpayment":       return await setPayment(params)
     case "addcollection":    return await addCollection(params)
     case "deletecollection": return await deleteCollection(params.id)
-    case "verifypin":        return await verifyPin(params)
+    case "myrole":           return await myRole()
     case "lastmodified":     return await getLastModified()
     case "aktuality":        return await getAktuality()
     case "updateaktualita":  return await updateAktualita(params)

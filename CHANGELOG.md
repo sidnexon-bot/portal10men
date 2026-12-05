@@ -3,6 +3,13 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.5.3 (4. 12. 2026)
+Bezpečnost a opravy po celkové diagnostice.
+- Role se po spuštění ověří v databázi (`/rolesByUid`): změna role se projeví bez odhlášení. Role Owner má v aplikaci stejné funkce jako ADMIN (v databázi je má už dřív).
+- Odstraněna nepoužívaná kontrola PINu v prohlížeči (`verifyPin`).
+- Opravy: položky Google Drive, Odebírat kalendář a Discord v profilovém menu končily chybou `closeProfileMenu is not defined`; okno Přepnout člena nešlo zavřít klepnutím mimo okno; obrázky v CVT měly neplatný atribut výšky (chyby v konzoli).
+- Vzhled: emoji místo ikon nahrazena textem nebo ikonou (Otevřít klávesy, grilovačka, nadpisy CVT, Zavolat, dnešní koncert).
+
 ## 5.5.2 (2. 12. 2026)
 U akce s hovorem naplánovaným v 10chat (v poli „Odkaz na online call“ je odkaz na hovor v 10chat) je přepínač „Poslat do Discordu“ ve formuláři ve výchozím stavu vypnutý. Jeho volba se nepřenáší do výchozího nastavení ostatních akcí.
 

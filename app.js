@@ -33,10 +33,24 @@ function initMemberFromSession(){
   MEMBER_EMAIL = user.email;
   MEMBER_NAME  = user.name;
   MEMBER_ROLE  = (user.role || 'member').toUpperCase();
+  if(MEMBER_ROLE === "OWNER") MEMBER_ROLE = "ADMIN"   // Owner má v databázi i na serveru stejná práva jako ADMIN
   AUTH_ROLE    = MEMBER_ROLE; // zapamatuj původní roli
 
   updateProfileBtn();
+  refreshRoleFromDb()
   return true;
+}
+
+// Role uložená při přihlášení může být zastaralá (správce ji mezitím změnil v Členech): ověří se v databázi a při změně se aplikace načte znovu
+async function refreshRoleFromDb(){
+  try{
+    const role = await api("myrole")
+    const user = JSON.parse(localStorage.getItem('10base_user') || 'null')
+    if(!role || !user || user.role === role) return
+    user.role = role
+    localStorage.setItem('10base_user', JSON.stringify(user))
+    location.reload()
+  }catch(e){ /* bez připojení zůstane uložená role; zápisy stejně hlídají pravidla databáze */ }
 }
 
 /* Menu profilu: ikony jsou SVG ve společné sadě. Režim přepíná měsíc / slunce a text se už nepřepisuje emoji. */
@@ -576,6 +590,8 @@ function iconClose(){
 function iconQuestion(){
   return `<svg viewBox="0 0 24 24"><path d="M12 18h.01M9.1 9a3 3 0 1 1 5.8 1c0 2-3 2-3 4"/></svg>`
 }
+
+window.closeProfileMenu = closeProfileMenu   // volá se z položek menu v index.html (Google Drive, kalendář, Discord)
 
 function closeProfileMenu(){
   const menu = document.getElementById("profileMenu");
@@ -1193,6 +1209,7 @@ function openMemberModal(){
   modal.classList.remove("hidden")
 }
 
+window.closeMemberModal = () => closeMemberModal()   // pozadí okna „Přepnout člena“ v index.html
 function closeMemberModal(){
   const modal = document.getElementById("memberModal")
   if(modal) modal.classList.add("hidden")
@@ -1203,6 +1220,7 @@ function selectMember(m){
   MEMBER_NAME  = m.NAME  || m.name
   MEMBER_ROLE  = m.ROLE  || m.role || "MEMBER"
   MEMBER_ROLE  = MEMBER_ROLE.toUpperCase()
+  if(MEMBER_ROLE === "OWNER") MEMBER_ROLE = "ADMIN"
 
   const profileBtn = document.getElementById("profileBtn")
   if(profileBtn) profileBtn.textContent = getInitials(MEMBER_NAME)
@@ -1704,8 +1722,8 @@ async function deleteTodoItem(id){
 function concertRow(e, now){
   const past = new Date(e.DATE) < now
   return `<div class="card concert-row${past ? " muted" : ""}" onclick="openEvent('${jsArg(e.ID)}')">
-    <b>${isToday(e.DATE) ? "🔥 " : ""}${escapeHtml(e.NAME)}</b>
-    <span class="small concert-date">${formatDate(e.DATE)}${e.PLACE ? " · " + escapeHtml(e.PLACE) : ""}</span>
+    <b>${escapeHtml(e.NAME)}</b>
+    <span class="small concert-date">${isToday(e.DATE) ? "dnes · " : ""}${formatDate(e.DATE)}${e.PLACE ? " · " + escapeHtml(e.PLACE) : ""}</span>
   </div>`
 }
 
@@ -3687,7 +3705,7 @@ async function openEvent(id){
      const grilovackaItems = await api("getgrilovacka", {id})
       html += `<div class="event-card" style="margin-bottom:16px;padding:0">
         <div class="event-label" style="padding:16px 16px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center" onclick="toggleDetailAccordion('gril')">
-          <span>Co s sebou 🔥</span>
+          <span>Co s sebou</span>
           <span id="accChevron_gril" style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:normal">›</span>
         </div>
         <div id="accBody_gril" style="display:none;padding:0 16px 16px">
@@ -3972,7 +3990,7 @@ function openEditEventModal(id){
 }
 
 function openGrilovackaModal(akceId){
-  openFormModal("Co vezmeš s sebou? 🔥", [
+  openFormModal("Co vezmeš s sebou?", [
     {key: "gCo",         label: "Co s sebou",    type: "text", placeholder: "např. Hermelíny na grilování"},
     {key: "gKdoPrinese", label: "Kdo to přinese",  type: "text", placeholder: MEMBER_NAME || "Tvoje jméno"},
     {key: "gKdoSiDa",    label: "Kdo si to dá", type: "text", placeholder: "např. Všichni"}
@@ -6269,7 +6287,7 @@ async function renderRepertoar(){
      return `
        <div class="card" style="padding:24px;text-align:center">
          <p style="margin-bottom:16px">Klávesy se otevřou v celoobrazovkovém režimu.</p>
-         <button onclick="openKlavesyOverlay()">🎹 Otevřít klávesy</button>
+         <button onclick="openKlavesyOverlay()">Otevřít klávesy</button>
        </div>
      `
    }
@@ -6710,7 +6728,7 @@ let CVT_SECTION_OPEN = null
 
 function svgLarynxPosition(){
   return `
-    <svg viewBox="0 0 200 100" width="100%" height="auto" style="max-width:280px;display:block;margin:8px auto">
+    <svg viewBox="0 0 200 100" width="100%" style="height:auto;max-width:280px;display:block;margin:8px auto">
       <g>
         <line x1="40" y1="20" x2="40" y2="80" stroke="#999" stroke-width="2"/>
         <circle cx="40" cy="60" r="10" fill="#007aff" opacity="0.7"/>
@@ -6729,7 +6747,7 @@ function svgLarynxPosition(){
 
 function svgBreathSupport(){
   return `
-    <svg viewBox="0 0 200 120" width="100%" height="auto" style="max-width:240px;display:block;margin:8px auto">
+    <svg viewBox="0 0 200 120" width="100%" style="height:auto;max-width:240px;display:block;margin:8px auto">
       <ellipse cx="100" cy="40" rx="25" ry="30" fill="none" stroke="#999" stroke-width="2"/>
       <path d="M 60 70 Q 100 55 140 70" fill="none" stroke="#ff3b30" stroke-width="2" stroke-dasharray="4 2"/>
       <text x="100" y="50" text-anchor="middle" font-size="9" fill="#999">plíce</text>
@@ -6749,7 +6767,7 @@ function svgBreathSupport(){
 
 function svgRegisters(){
   return `
-    <svg viewBox="0 0 200 120" width="100%" height="auto" style="max-width:240px;display:block;margin:8px auto">
+    <svg viewBox="0 0 200 120" width="100%" style="height:auto;max-width:240px;display:block;margin:8px auto">
       <rect x="30" y="20" width="20" height="80" fill="#34c759" opacity="0.3" rx="4"/>
       <text x="40" y="110" text-anchor="middle" font-size="9" fill="currentColor">Chest</text>
       <text x="40" y="15" text-anchor="middle" font-size="9" fill="#999">nízké tóny</text>
@@ -6769,7 +6787,7 @@ function svgRegisters(){
 
 function svgTwang(){
   return `
-    <svg viewBox="0 0 200 100" width="100%" height="auto" style="max-width:240px;display:block;margin:8px auto">
+    <svg viewBox="0 0 200 100" width="100%" style="height:auto;max-width:240px;display:block;margin:8px auto">
       <!-- nálevka -->
       <path d="M 60 20 L 140 20 L 110 80 L 90 80 Z" fill="none" stroke="#999" stroke-width="2"/>
       <text x="100" y="15" text-anchor="middle" font-size="9" fill="#999">epiglottický nálevkovitý prostor</text>
@@ -6783,7 +6801,7 @@ function svgTwang(){
 
 function svgJawPosition(){
   return `
-    <svg viewBox="0 0 200 100" width="100%" height="auto" style="max-width:240px;display:block;margin:8px auto">
+    <svg viewBox="0 0 200 100" width="100%" style="height:auto;max-width:240px;display:block;margin:8px auto">
       <!-- špatně - vysunutá čelist -->
       <g>
         <path d="M 30 30 Q 50 30 60 50 L 75 50 Q 60 60 50 75 Q 35 65 30 30 Z" fill="none" stroke="#ff3b30" stroke-width="2"/>
@@ -6801,7 +6819,7 @@ function svgJawPosition(){
 const CVT_CONTENT = [
   {
     id: "philosophy",
-    title: "🌱 Filosofie CVT",
+    title: "Filosofie CVT",
     intro: null,
     items: [
       {
@@ -6823,7 +6841,7 @@ const CVT_CONTENT = [
   },
   {
     id: "principles",
-    title: "⚓ Tři základní principy",
+    title: "Tři základní principy",
     intro: "Tyto tři principy platí vždy, bez ohledu na to, v jakém módu, barvě zvuku nebo efektu zpíváte. Jsou základem zdravé techniky.",
     diagram: svgBreathSupport,
     items: [
@@ -6847,7 +6865,7 @@ const CVT_CONTENT = [
   },
   {
     id: "modes",
-    title: "🎤 Hlasové módy",
+    title: "Hlasové módy",
     intro: "Módy popisují základní \"nastavení\" hlasu — kombinaci množství kovového zabarvení (metalu), tlaku vzduchu a postavení hrtanu. Špatné použití módů je nejčastější příčinou problémů se zpěvem.",
     diagram: svgLarynxPosition,
     items: [
@@ -6875,7 +6893,7 @@ const CVT_CONTENT = [
   },
   {
     id: "colour",
-    title: "🎨 Barva zvuku (Sound Colour)",
+    title: "Barva zvuku (Sound Colour)",
     intro: "Každý mód lze zesvětlit nebo ztemnit. Barva zvuku vzniká v hlasovém traktu — prostoru nad hlasivkami až ke rtům, včetně nosní dutiny. Velikost a tvar tohoto traktu určuje, jak tmavě/světle zní váš hlas — a každý ho má jinak velký, proto má každý svou osobní barvu zvuku.",
     diagram: svgTwang,
     items: [
@@ -6970,7 +6988,7 @@ const CVT_CONTENT = [
   },
   {
     id: "registers",
-    title: "🎵 Rejstříky",
+    title: "Rejstříky",
     intro: "Rejstřík určuje, jakou částí hlasu zpíváte — od plného \"hrudního\" zvuku po lehký \"hlavový\".",
     diagram: svgRegisters,
     items: [
@@ -6998,7 +7016,7 @@ const CVT_CONTENT = [
   },
   {
     id: "hoarseness",
-    title: "🩺 Chrapot a péče o hlas",
+    title: "Chrapot a péče o hlas",
     intro: "Chrapot zpravidla neznamená trvalé poškození — obvykle jde o nekontrolované sevření, které lze během pár hodin uvolnit. Pokud chrapot přetrvává dlouho, navštivte odborníka (foniatra/ORL).",
     items: [
       {
@@ -7035,7 +7053,7 @@ const CVT_CONTENT = [
   },
   {
     id: "tips",
-    title: "💡 Tipy pro tenory a basy",
+    title: "Tipy pro tenory a basy",
     intro: "Praktické rady k dechu, opoře a péči o hlas — relevantní pro všechny hlasové skupiny.",
     items: [
       {
@@ -7518,8 +7536,7 @@ async function refreshHeatmap(){
 }
 
 function heatmapInfo(name, eventName, status, reason){
-  const icon = status === "Přijdu" ? "✅" : status === "Nepřijdu" ? "❌" : "🤔"
-  let msg = `${name}\n${eventName}\n\n${icon} ${status}`
+  let msg = `${name}\n${eventName}\n\n${status}`
   if(reason) msg += `\nDůvod: ${reason}`
   alert(msg)
 }
@@ -7555,7 +7572,7 @@ async function openContactModal(id){
     </div>
 
     <div style="display:flex;flex-direction:column;gap:8px">
-      ${m.PHONE ? `<a href="tel:${escapeHtml(m.PHONE)}" style="display:flex;align-items:center;justify-content:center;padding:6px 14px;min-height:36px;background:#d4f5e2;border-radius:8px;font-weight:600;font-size:14px;color:#1a7a3a;text-decoration:none">📞 Zavolat</a>` : ""}
+      ${m.PHONE ? `<a href="tel:${escapeHtml(m.PHONE)}" style="display:flex;align-items:center;justify-content:center;padding:6px 14px;min-height:36px;background:#d4f5e2;border-radius:8px;font-weight:600;font-size:14px;color:#1a7a3a;text-decoration:none"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Zavolat</a>` : ""}
       ${m.EMAIL ? `<a href="mailto:${escapeHtml(m.EMAIL)}" style="display:flex;align-items:center;justify-content:center;padding:6px 14px;min-height:36px;background:#e8f0fe;border-radius:8px;font-weight:600;font-size:14px;color:#007aff;text-decoration:none">✉️ Napsat e-mail</a>` : ""}
       ${canEdit ? `<button onclick="closeContactModal();openEditMember('${jsArg(m.ID)}')" style="width:100%">Upravit kontakt</button>` : ""}
       <button onclick="closeContactModal()" style="width:100%;background:#e8e8ed;color:#6b6b70">Zavřít</button>
