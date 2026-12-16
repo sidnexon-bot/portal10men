@@ -1,4 +1,5 @@
 const https = require('https');
+const crypto = require('crypto');
 
 const FIREBASE_URL = 'https://base-39f52-default-rtdb.europe-west1.firebasedatabase.app';
 
@@ -71,9 +72,53 @@ async function saveNotice(message){
   }catch(e){ console.error('10chat notice failed:', e.message); }
 }
 
+// GitHub občas zpozdí naplánovaný běh a dva běhy spadnou do jednoho dne, takže by se stejná zpráva poslala dvakrát.
+// Odeslaná zpráva se proto zapíše do /notify_sent/<den>/<otisk textu> a stejný text se ten den už neposílá.
+// Zpětné doplnění (NOTICE_ONLY) nic neposílá, tak ani nic nezapisuje.
+function fbWrite(method, path, obj){
+  return new Promise((resolve, reject) => {
+    const body = obj === undefined ? '' : JSON.stringify(obj);
+    const u = new URL(fbUrl(path));
+    const req = https.request({hostname: u.hostname, path: u.pathname + u.search, method, headers: {'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body)}}, res => {
+      res.on('data', () => {});
+      res.on('end', () => resolve(res.statusCode));
+    });
+    req.on('error', reject);
+    req.write(body);
+    req.end();
+  });
+}
+
+function pragueDay(d){
+  return new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit'}).format(d || new Date());
+}
+
+function sentKey(message){
+  return '/notify_sent/' + pragueDay() + '/' + crypto.createHash('sha1').update(String(message)).digest('hex');
+}
+
+async function alreadySent(key){
+  try{ return (await fbGet(key)) !== null; }
+  catch(e){ console.error('notify_sent read failed:', e.message); return false; }   // při chybě raději pošli, než zprávu ztratit
+}
+
 async function sendDiscord(message, config){
-  if(!NOTICE_ONLY) await postDiscord(message, config);
+  if(NOTICE_ONLY){ await saveNotice(message); return; }
+  const key = sentKey(message);
+  if(await alreadySent(key)){ console.log('Skipped duplicate:', message.slice(0, 60).replace(/\n/g, ' ')); return; }
+  await postDiscord(message, config);
+  try{ await fbWrite('PUT', key, Date.now()); }catch(e){ console.error('notify_sent write failed:', e.message); }
   await saveNotice(message);
+}
+
+// záznamy starší než týden se mažou, ať se nehromadí
+async function pruneSent(){
+  try{
+    const all = await fbGet('/notify_sent');
+    if(!all) return;
+    const limit = pragueDay(new Date(Date.now() - 7 * 86400000));
+    for(const day of Object.keys(all)) if(day < limit) await fbWrite('DELETE', '/notify_sent/' + day);
+  }catch(e){ console.error('notify_sent prune failed:', e.message); }
 }
 
 function postDiscord(message, config){
@@ -302,6 +347,7 @@ async function main(){
     }
   }
 
+  if(!NOTICE_ONLY) await pruneSent();
   console.log('Done');
 }
 
