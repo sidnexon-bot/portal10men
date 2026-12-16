@@ -3,6 +3,9 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.7.1 (16. 12. 2026)
+Doprava: v detailu akce jsou i místa obsazená jinými lidmi než členy (rodina, hosté) vybarvená stejně jako ostatní obsazená místa. Dřív byla šedá, takže plné auto vypadalo napůl prázdné.
+
 ## 5.7.0 (6. 12. 2026)
 Shrnutí od Marka nově obsahuje oddíl „K nejbližší akci“ s praktickými informacemi o nejbližším koncertu, soustředění, soutěži apod. (do 21 dnů): kdy a kde, tvoje odpověď, sraz, oblečení, doprava, strava a spacáky, a v posledním týdnu i harmonogram. Nejbližší zkouška zůstává v části „Pro tebe“. Kdo má u akce Nepřijdu, vidí jen základní řádek. Text shrnutí je ve větách (souvislý odstavec u každého oddílu), ne v odrážkách.
 

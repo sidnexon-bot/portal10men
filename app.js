@@ -3379,9 +3379,9 @@ function dopravaCardHtml(){
     const o = posadkaObsazenost(p)
     const barva = !o ? "" : (o.volno < 0 ? "#ff3b30" : (o.volno === 0 ? "#ff9500" : "#34c759"))
     const seg = !o ? "" : (() => {
-      const celkem = Math.min(o.mist, 12), clenoveObs = Math.max(0, o.obs - o.rez)
+      const celkem = Math.min(o.mist, 12), clenoveObs = Math.max(0, o.obs - o.rez)   // místa pro jiné než členy se barví stejně jako členové
       return Array.from({length: celkem}, (_, i) => {
-        const bg = o.volno < 0 ? "#ff3b30" : (i < clenoveObs ? barva : (i < clenoveObs + o.rez ? "rgba(128,128,128,0.55)" : "rgba(128,128,128,0.2)"))
+        const bg = o.volno < 0 ? "#ff3b30" : (i < clenoveObs + o.rez ? barva : "rgba(128,128,128,0.2)")
         return `<span style="flex:1;height:6px;border-radius:3px;background:${bg}"></span>`
       }).join("")
     })()
