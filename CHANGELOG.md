@@ -3,6 +3,9 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.7.2 (2. 1. 2027)
+Oprava: karta Nejbližší akce na Přehledu ukazovala šablonu opakované akce (se starým datem a časem) místo skutečné nejbližší akce, takže byla o den dřív a s jiným časem než v seznamu Akce. Šablony se už při hledání nejbližší akce přeskakují (karta, její obnova a výběr akce v Energii).
+
 ## 5.7.1 (16. 12. 2026)
 Doprava: v detailu akce jsou i místa obsazená jinými lidmi než členy (rodina, hosté) vybarvená stejně jako ostatní obsazená místa. Dřív byla šedá, takže plné auto vypadalo napůl prázdné.
 

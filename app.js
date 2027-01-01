@@ -1270,6 +1270,7 @@ async function renderDashboard(){
 
     const upcoming = events
       .filter(e => {
+        if(e.IS_TEMPLATE) return false   // šablona opakované akce není skutečná akce
         const d = new Date(e.DATE)
         d.setHours(0,0,0,0)
         return d >= today
@@ -6006,7 +6007,7 @@ async function renderEnergy(){
     const events   = await cachedApi("events")
     const now      = new Date()
     const upcoming = events
-      .filter(e => new Date(e.DATE) >= now)
+      .filter(e => !e.IS_TEMPLATE && new Date(e.DATE) >= now)
       .sort((a,b) => new Date(a.DATE) - new Date(b.DATE))[0]
 
     if(evSplit()){
@@ -7973,7 +7974,7 @@ async function updateDashboardAttendance(){
     const today  = new Date()
     today.setHours(0,0,0,0)
     const upcoming = events
-      .filter(e => { const d = new Date(e.DATE); d.setHours(0,0,0,0); return d >= today })
+      .filter(e => { if(e.IS_TEMPLATE) return false; const d = new Date(e.DATE); d.setHours(0,0,0,0); return d >= today })
       .sort((a,b) => new Date(a.DATE) - new Date(b.DATE))[0]
     if(!upcoming) return
 
