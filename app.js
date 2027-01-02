@@ -5283,7 +5283,19 @@ async function deleteMemberItem(id){
   })
 }
 
+// Správa členů má pro správce a Owner dvě záložky: Členové a Aktivita skupiny (report aktivity v procentech, PDF a CSV)
+function memTabsHtml(){
+  if(MEMBER_ROLE !== "ADMIN") return ""
+  return `<div class="evd mem-tabs">${evSegHtml("memTab", [["list", "Členové"], ["activity", "Aktivita skupiny"]], window.MEMBERS_TAB === "activity" ? "activity" : "list", "memTabPick")}</div>`
+}
+function memTabPick(id, btn){
+  window.MEMBERS_TAB = btn.dataset.v
+  evSegSet(btn.closest(".ev-seg"), btn)
+  renderMembers()
+}
+
 async function renderMembers(){
+  if(window.MEMBERS_TAB === "activity" && MEMBER_ROLE === "ADMIN") return renderActivity()
   setLoading()
   try{
     const members = await api("members")
@@ -5292,7 +5304,7 @@ async function renderMembers(){
     if(evSplit()){
       const reqs = await loadMemberRequests()
       container().innerHTML = `<div class="tbl-page">
-        <div class="cal-bar"><h2 class="view-h">Členové</h2><span class="small">${sorted.length} členů</span><button type="button" class="cmd primary" onclick="openAddMember()">+ Přidat člena</button></div>
+        <div class="cal-bar"><h2 class="view-h">Členové</h2>${memTabsHtml()}<span class="small">${sorted.length} členů</span><button type="button" class="cmd primary" onclick="openAddMember()">+ Přidat člena</button></div>
         <div class="tbl-scroll">
           ${reqs.length ? `<section class="tbl-reqs"><h3>Žádosti o členství <span class="tbl-badge">${reqs.length}</span></h3>${reqs.map(r => `<button type="button" class="tbl-req" onclick="openMemberRequest('${jsArg(r.uid)}')"><b>${escapeHtml(r.name)}</b><span class="small">${escapeHtml(r.voice || "hlas neuveden")} · ${escapeHtml(new Date(r.createdAt).toLocaleDateString("cs-CZ"))}</span><span class="tbl-go">Zkontrolovat ›</span></button>`).join("")}</section>` : ""}
           <table class="tbl"><thead><tr><th>Člen</th><th>Hlas</th><th>Role</th><th>E-mail</th><th>Telefon</th><th>Ve sboru od</th><th></th></tr></thead><tbody>
@@ -5300,10 +5312,11 @@ async function renderMembers(){
             <td class="tbl-a"><button type="button" class="cmd" onclick="event.stopPropagation();openEditMember('${jsArg(m.ID)}')">Upravit</button><button type="button" class="cmd danger" onclick="event.stopPropagation();deleteMemberItem('${jsArg(m.ID)}')">Smazat</button></td></tr>`).join("")}
           </tbody></table>
         </div></div>`
+      evSegObserve(container())
       return
     }
 
-    let html = `<h2 style="margin:0 0 16px">Členové</h2>`
+    let html = `<h2 style="margin:0 0 16px">Členové</h2>` + memTabsHtml()
     html += `<div class="btn-group" style="margin-bottom:16px">
       <button onclick="openAddMember()">+ Přidat člena</button>
     </div>`
@@ -5349,10 +5362,173 @@ async function renderMembers(){
     })
 
     container().innerHTML = html
+    evSegObserve(container())
   }catch(err){
     setError("Chyba při načítání členů: " + (err?.message || err))
   }
 }
+
+/* ===============================
+   AKTIVITA SKUPINY (Správa členů, jen správce a Owner)
+   Aktivita = podíl proběhlých akcí, na které člen potvrdil „Přijdu“ (u potvrzené docházky skutečná účast), za zvolené období.
+   Počítá server (functions/reportAktivity.js), stejný výpočet má PDF v 10base i PDF od Marka.
+================================ */
+const ACT_PERIODS = [["3m", "3 měsíce"], ["6m", "Pololetí"], ["12m", "Rok"], ["vlastni", "Vlastní"]]
+const ACT_TYPES = [["vse", "Všechny"], ["zkousky", "Zkoušky"], ["vystoupeni", "Vystoupení"]]
+window.ACT = window.ACT || {obdobi: "3m", od: "", do: "", typ: "vse", open: {}, data: null, seq: 0}
+
+const actDay = iso => { const [y, m, d] = String(iso).split("-").map(Number); return new Date(y, m - 1, d) }
+const actDate = iso => actDay(iso).toLocaleDateString("cs-CZ", {day: "numeric", month: "numeric", year: "numeric"})
+const actShort = iso => actDay(iso).toLocaleDateString("cs-CZ", {weekday: "short", day: "numeric", month: "numeric"})
+const actChip = iso => { const d = actDay(iso); return `<div class="hm-date"><b>${d.getDate()}</b><span>${escapeHtml(d.toLocaleDateString("cs-CZ", {month: "short"}).replace(".", ""))}</span></div>` }
+const actCls = s => s === "Přijdu" ? "y" : s === "Možná" ? "m" : s === "Nepřijdu" ? "n" : "u"
+const ACT_ICO = {
+  pdf: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>`,
+  csv: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>`,
+  chev: `<svg class="rp-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>`
+}
+
+function actRequest(format){
+  const a = window.ACT
+  const body = {typ: a.typ, format}
+  if(a.obdobi === "vlastni"){ body.od = a.od; body.do = a.do } else body.obdobi = a.obdobi
+  return body
+}
+
+function actControlsHtml(){
+  const a = window.ACT
+  const custom = a.obdobi === "vlastni" ? `<div class="rp-dates"><label>Od<input type="date" id="actOd" value="${escapeHtml(a.od)}" onchange="actApplyRange()"></label><label>Do<input type="date" id="actDo" value="${escapeHtml(a.do)}" onchange="actApplyRange()"></label></div>` : ""
+  return `<div class="card">
+      <div class="event-label">Období</div>${evSegHtml("actPeriod", ACT_PERIODS, a.obdobi, "actPick")}${custom}
+      <div class="small rp-range" id="actRange">&nbsp;</div>
+      <div class="event-label rp-lab">Druh akcí</div>${evSegHtml("actType", ACT_TYPES, a.typ, "actPick")}
+    </div>
+    <div class="card" id="actSummary"></div>`
+}
+
+async function renderActivity(){
+  const a = window.ACT
+  if(a.obdobi === "vlastni" && (!a.od || !a.do)){   // první vstup do Vlastního: výchozí je poslední 3 měsíce
+    const t = new Date(), f = new Date(t.getFullYear(), t.getMonth() - 3, t.getDate()), y = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1)
+    a.od = f.toLocaleDateString("sv-SE"); a.do = y.toLocaleDateString("sv-SE")
+  }
+  const controls = actControlsHtml()
+  if(evSplit()){
+    container().innerHTML = `<div class="tbl-page">
+      <div class="cal-bar"><h2 class="view-h">Členové</h2>${memTabsHtml()}</div>
+      <div class="tbl-scroll"><div class="evd rp"><div class="rp-desk"><div class="rp-side">${controls}</div><div class="card" id="actBody"><p class="small">Načítám…</p></div></div></div></div></div>`
+  }else{
+    container().innerHTML = `<h2 style="margin:0 0 16px">Členové</h2>` + memTabsHtml() + `<div class="evd rp">${controls}<div class="card" id="actBody"><p class="small">Načítám…</p></div></div>`
+  }
+  evSegObserve(container())
+  loadActivity()
+}
+
+async function loadActivity(){
+  const a = window.ACT, seq = ++a.seq
+  const body = document.getElementById("actBody"), sum = document.getElementById("actSummary"), range = document.getElementById("actRange")
+  if(!body) return
+  if(a.obdobi === "vlastni" && (!a.od || !a.do || a.od > a.do)){ body.innerHTML = `<p class="small">Zvol začátek a konec období.</p>`; if(sum) sum.innerHTML = ""; return }
+  body.classList.add("rp-busy")
+  try{
+    const r = await window.reportAktivityFetch(actRequest("json"))
+    if(seq !== a.seq || !document.getElementById("actBody")) return   // mezitím se zvolilo jiné období
+    a.data = r
+    document.getElementById("actRange").textContent = `${actDate(r.od)} – ${actDate(r.do)} · ${r.akce.length} proběhlých akcí`
+    document.getElementById("actSummary").innerHTML = actSummaryHtml(r)
+    document.getElementById("actBody").innerHTML = actMembersHtml(r)
+  }catch(err){
+    if(seq !== a.seq) return
+    body.innerHTML = `<p class="small" style="color:var(--hm-n,#ff3b30)">${escapeHtml(err?.message || "Report se nepodařilo načíst")}</p>`
+  }finally{
+    document.getElementById("actBody")?.classList.remove("rp-busy")
+  }
+}
+
+function actSummaryHtml(r){
+  const p = r.prumer
+  const cls = p === null ? "u" : p <= 30 ? "n" : p <= 65 ? "m" : "y"
+  return `<div class="event-label">Aktivita skupiny</div>
+    <div class="rp-sum"><div class="small">průměr ${r.pocetClenu} členů</div><div class="hm-pct hm-${cls}">${p === null ? "–" : p + " %"}</div>
+      <div class="hm-act-bar"><i class="hm-${cls}" style="width:${p || 0}%"></i></div>
+      <small>Aktivita = podíl proběhlých akcí, na které člen potvrdil „Přijdu“ (u akcí s potvrzenou docházkou podle skutečné účasti). Zrušené akce se nepočítají.</small></div>
+    <div class="rp-acts"><button type="button" class="btn-primary" id="actPdf" onclick="actDownload('pdf')">${ACT_ICO.pdf}Stáhnout PDF</button><button type="button" class="btn-secondary" id="actCsv" onclick="actDownload('csv')">${ACT_ICO.csv}CSV</button></div>
+    <p class="small rp-err" id="actErr" hidden></p>`
+}
+
+function actEventRows(list){
+  return list.map(x => {
+    const c = actCls(x.stav)
+    const real = x.skutecne && x.skutecne !== (x.stav === "Přijdu" ? "přišel" : "nepřišel") ? ` · ve skutečnosti ${escapeHtml(x.skutecne)}` : ""
+    return `<div class="rp-e">${actChip(x.datum)}<div><div class="rp-en">${escapeHtml(x.nazev)}</div><div class="rp-ed">${escapeHtml(actShort(x.datum))}${real}</div></div><span class="rp-st ${c}">${escapeHtml(x.stav)}</span>${x.duvod ? `<div class="rp-why"><b>Důvod:</b> ${escapeHtml(x.duvod)}</div>` : ""}</div>`
+  }).join("")
+}
+
+const actCounts = c => `<b class="y">${c.prijdu}</b> přijdu · <b class="m">${c.mozna}</b> možná · <b class="n">${c.neprijdu}</b> nepřijdu · <b class="z">${c.bez}</b> bez odp.`
+const actLegend = `<div class="rp-leg"><span><i style="background:var(--hm-y)"></i>Přijdu</span><span><i style="background:var(--hm-m)"></i>Možná</span><span><i style="background:var(--hm-n)"></i>Nepřijdu (s důvodem)</span><span><i style="background:var(--hm-u)"></i>Bez odpovědi</span></div>`
+
+function actMembersHtml(r){
+  if(!r.clenove.length) return `<p class="small">Žádní členové.</p>`
+  if(evSplit()){
+    const rows = r.clenove.map((c, i) => {
+      const open = !!window.ACT.open[c.jmeno]
+      return `<tr class="rp-tr${open ? " sel" : ""}" onclick="actToggle(${i})" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();actToggle(${i})}"><td><div class="rp-n">${escapeHtml(c.jmeno)}</div><div class="rp-v">${escapeHtml(c.hlas || "bez hlasu")}</div></td>
+        <td class="c"><span class="rp-pct hm-${c.barva}" style="font-size:18px">${c.pct === null ? "–" : c.pct + " %"}</span></td>
+        <td class="bar"><div class="rp-bar"><i class="hm-${c.barva}" style="width:${c.pct || 0}%"></i></div></td>
+        <td class="c" style="color:var(--hm-y)">${c.prijdu}</td><td class="c" style="color:var(--hm-m)">${c.mozna}</td><td class="c" style="color:var(--hm-n)">${c.neprijdu}</td><td class="c" style="color:var(--muted)">${c.bez}</td><td class="c">${c.celkem}</td></tr>`
+        + (open ? `<tr class="det sel"><td colspan="8">${c.akce.length ? `<div class="rp-grid">${[c.akce.slice(0, Math.ceil(c.akce.length / 2)), c.akce.slice(Math.ceil(c.akce.length / 2))].map(l => `<div>${actEventRows(l)}</div>`).join("")}</div>` : `<p class="small">V tomto období žádná proběhlá akce.</p>`}</td></tr>` : "")
+    }).join("")
+    return `<div class="rp-head"><h3>Členové</h3><span class="small">klepnutím na člena se rozbalí jeho akce</span></div>
+      <table class="rp-tbl"><thead><tr><th>Člen</th><th class="c">Aktivita</th><th></th><th class="c">Přijdu</th><th class="c">Možná</th><th class="c">Nepřijdu</th><th class="c">Bez odp.</th><th class="c">Akcí</th></tr></thead><tbody>${rows}</tbody></table>${actLegend}`
+  }
+  const items = r.clenove.map((c, i) => {
+    const open = !!window.ACT.open[c.jmeno]
+    return `<div class="rp-m${open ? " open" : ""}"><div class="rp-row" onclick="actToggle(${i})" role="button" tabindex="0" aria-expanded="${open}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();actToggle(${i})}">
+        <div><div class="rp-n">${escapeHtml(c.jmeno)}</div><div class="rp-v">${escapeHtml(c.hlas || "bez hlasu")}</div></div>
+        <div class="rp-pct hm-${c.barva}">${c.pct === null ? "–" : c.pct + " %"}</div>${ACT_ICO.chev}
+        <div class="rp-bar"><i class="hm-${c.barva}" style="width:${c.pct || 0}%"></i></div>
+        <div class="rp-cnt">${actCounts(c)} <span style="opacity:.7">z ${c.celkem}</span></div></div>
+      <div class="rp-ev">${c.akce.length ? actEventRows(c.akce) : `<p class="small">V tomto období žádná proběhlá akce.</p>`}</div></div>`
+  }).join("")
+  return `<div class="rp-head"><h3>Členové</h3><span class="small">podle aktivity</span></div>${items}${actLegend}`
+}
+
+function actPick(id, btn){
+  const a = window.ACT, v = btn.dataset.v
+  evSegSet(btn.closest(".ev-seg"), btn)
+  if(id === "actType"){ a.typ = v; loadActivity(); return }
+  a.obdobi = v
+  if(v === "vlastni") renderActivity()   // ukáže pole Od a Do
+  else{ document.querySelector(".rp-dates")?.remove(); loadActivity() }
+}
+function actApplyRange(){
+  const a = window.ACT
+  a.od = document.getElementById("actOd")?.value || ""; a.do = document.getElementById("actDo")?.value || ""
+  loadActivity()
+}
+function actToggle(i){
+  const a = window.ACT, c = a.data?.clenove?.[i]
+  if(!c) return
+  a.open[c.jmeno] = !a.open[c.jmeno]
+  document.getElementById("actBody").innerHTML = actMembersHtml(a.data)
+}
+async function actDownload(format){
+  const btn = document.getElementById(format === "pdf" ? "actPdf" : "actCsv"), err = document.getElementById("actErr")
+  if(btn?.disabled) return
+  if(btn) btn.disabled = true
+  if(err) err.hidden = true
+  try{
+    const {blob, name} = await window.reportAktivityFetch(actRequest(format))
+    const url = URL.createObjectURL(blob), a = document.createElement("a")
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 30000)
+  }catch(e){
+    if(err){ err.textContent = e?.message || "Stažení se nezdařilo"; err.hidden = false }
+  }finally{
+    if(btn) btn.disabled = false
+  }
+}
+Object.assign(window, { memTabPick, actPick, actApplyRange, actToggle, actDownload })
 
 /* ===============================
    SWIPE TO ACTION

@@ -1462,6 +1462,28 @@ async function notifyServer(body){
   }
 }
 
+// Report aktivity členů (Správa členů > Aktivita skupiny): výpočet i PDF/CSV dělá server (functions/reportAktivity.js), jen pro správce a Owner.
+// body: { obdobi: "3m"|"6m"|"12m" | od, do, typ: "vse"|"zkousky"|"vystoupeni", format: "json"|"pdf"|"csv" }
+const REPORT_URL = "https://us-central1-base-39f52.cloudfunctions.net/reportAktivity"
+async function reportAktivityFetch(body){
+  const token = await auth.currentUser.getIdToken()
+  const res = await fetch(REPORT_URL, {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+    body: JSON.stringify(body)
+  })
+  if(!res.ok){
+    const e = await res.json().catch(() => ({}))
+    throw new Error(e.error || "Report se nepodařilo načíst")
+  }
+  if(body.format === "pdf" || body.format === "csv"){
+    const name = (res.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "aktivita." + body.format
+    return {blob: await res.blob(), name}
+  }
+  return (await res.json()).report
+}
+window.reportAktivityFetch = reportAktivityFetch
+
 // Shrnutí od Marka (karta na Přehledu): hotový text skládá server (functions/marekSummary.js), klient ho jen čte; refresh = ruční obnovení
 const SUMMARY_URL = "https://us-central1-base-39f52.cloudfunctions.net/marekSummary"
 async function marekSummaryFetch(refresh){

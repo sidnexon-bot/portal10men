@@ -3,6 +3,15 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.8.0 (2. 1. 2027)
+Nová záložka Aktivita skupiny ve Správě členů (jen správce a Owner).
+- Aktivita každého člena v procentech za zvolené období: 3 měsíce, pololetí, rok (posledních 12 měsíců) nebo vlastní od–do; filtr Všechny / Zkoušky / Vystoupení.
+- U člena po rozbalení seznam akcí se stavem Přijdu / Možná / Nepřijdu, důvodem a případně skutečnou účastí.
+- Tlačítka Stáhnout PDF (přehled a podrobnosti po členech) a CSV (pro Excel).
+- Aktivita = podíl proběhlých akcí, na které člen potvrdil „Přijdu“; u akcí s potvrzenou docházkou platí skutečná účast. Zrušené akce se nepočítají, „Možná“ se nepočítá jako účast. Kdo nastoupil během období, počítá se od data nástupu.
+- Výpočet a PDF dělá server, stejný report pošle na požádání i Marek (PDF pod odpovědí v chatu).
+- Správa členů má záložky Členové a Aktivita skupiny (seznam členů se nezměnil).
+
 ## 5.7.2 (2. 1. 2027)
 Oprava: karta Nejbližší akce na Přehledu ukazovala šablonu opakované akce (se starým datem a časem) místo skutečné nejbližší akce, takže byla o den dřív a s jiným časem než v seznamu Akce. Šablony se už při hledání nejbližší akce přeskakují (karta, její obnova a výběr akce v Energii).
 
