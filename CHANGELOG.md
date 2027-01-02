@@ -3,6 +3,9 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.8.1 (2. 1. 2027)
+Aktivita skupiny řadí členy stejně jako docházka: podle hlasů (1. tenor, 2. tenor, 1. bas, 2. bas), uvnitř hlasu v pořadí z databáze. Stejné pořadí má PDF, CSV i report od Marka.
+
 ## 5.8.0 (2. 1. 2027)
 Nová záložka Aktivita skupiny ve Správě členů (jen správce a Owner).
 - Aktivita každého člena v procentech za zvolené období: 3 měsíce, pololetí, rok (posledních 12 měsíců) nebo vlastní od–do; filtr Všechny / Zkoušky / Vystoupení.

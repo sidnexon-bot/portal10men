@@ -5490,7 +5490,7 @@ function actMembersHtml(r){
         <div class="rp-cnt">${actCounts(c)} <span style="opacity:.7">z ${c.celkem}</span></div></div>
       <div class="rp-ev">${c.akce.length ? actEventRows(c.akce) : `<p class="small">V tomto období žádná proběhlá akce.</p>`}</div></div>`
   }).join("")
-  return `<div class="rp-head"><h3>Členové</h3><span class="small">podle aktivity</span></div>${items}${actLegend}`
+  return `<div class="rp-head"><h3>Členové</h3><span class="small">podle hlasů</span></div>${items}${actLegend}`
 }
 
 function actPick(id, btn){
