@@ -1911,3 +1911,8 @@ body.dark .rp { --hm-u-bg: rgba(152, 152, 157, .2); }
 .rp-tbl tr.det td { padding: 2px 8px 14px 8px; background: transparent; }
 .rp-tbl tr.sel > td { background: color-mix(in srgb, var(--text, #000) 4%, transparent); }
 .rp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 28px; }
+
+/* Úkoly z ryderu akce: pole Termín splnění u položky To-do „Před koncertem“ */
+.rd-termin { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.rd-termin span { flex: none; }
+.rd-termin input { flex: 1; min-width: 0; font-size: 14px; }

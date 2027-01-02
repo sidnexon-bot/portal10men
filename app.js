@@ -3,6 +3,7 @@
 ================================ */
 
 import { } from "./api.js"
+import { mergeDone } from "./rider-ukoly.js"
 
 let MEMBER_EMAIL = null
 let MEMBER_NAME  = null
@@ -1284,6 +1285,9 @@ async function renderDashboard(){
     let mkAll       = []
     try{ mkAll = await api("marketingtasks") }catch(e){ /* záložka Všechny bez marketingových úkolů */ }
     window.MK_ALL_LAST = mkAll
+    let riderAll    = []
+    try{ riderAll = await api("ridertasks") }catch(e){ /* záložka Všechny bez úkolů z ryderu */ }
+    window.RD_ALL_LAST = riderAll
 
     // --- NEJBLIŽŠÍ AKCE data ---
     let myStatus = ""
@@ -1430,7 +1434,7 @@ async function renderDashboard(){
         ` : ""}
       </div>
     `
-    const todosHtml = ukolyCardHtml(myTasks, todos, mkAll)   // jedna karta Úkoly s přepínačem Moje / Všechny
+    const todosHtml = ukolyCardHtml(myTasks, todos, mkAll, riderAll)   // jedna karta Úkoly s přepínačem Moje / Všechny
 
     // --- SESTAVENÍ HTML ---
     const heatmapHtml = await renderHeatmap()
@@ -1643,9 +1647,10 @@ function ukolyMojeHtml(myTasks){
         ${myTasks.length ? myTasks.map((t, idx) => {
           const late = t.datum && t.datum < myToday
           const border = idx < myTasks.length - 1 ? "border-bottom:1px solid var(--card-border);" : ""
-          const sub = [t.kind === "marketing" ? "Marketing · " + mkKanalyText(t) + (t.akceNazev ? " · " + t.akceNazev : "") : "",
-                       t.datum ? mkWhen(t) : ""].filter(Boolean).map(escapeHtml).join(" · ")
-          const open = t.kind === "marketing" ? `openEvent('${escapeHtml(t.akceId)}')` : ""
+          const sub = [t.kind === "marketing" ? "Marketing · " + mkKanalyText(t) + (t.akceNazev ? " · " + t.akceNazev : "")
+                       : t.kind === "rider" ? "Příprava · " + t.fazeText + (t.akceNazev ? " · " + t.akceNazev : "") : "",
+                       t.datum ? (t.kind === "rider" ? actShort(t.datum) : mkWhen(t)) : ""].filter(Boolean).map(escapeHtml).join(" · ")
+          const open = t.kind === "marketing" || t.kind === "rider" ? `openEvent('${escapeHtml(t.akceId)}')` : ""
           return `<div style="padding:12px 16px;${border}display:flex;align-items:flex-start;gap:10px">
             <input type="checkbox" aria-label="Hotovo: ${escapeHtml(t.text)}" onchange="finishMyTask('${jsArg(t.kind)}','${jsArg(t.akceId || "")}','${jsArg(t.id)}')" style="width:auto;margin-top:3px">
             <div style="flex:1;min-width:0;${open ? "cursor:pointer" : ""}" ${open ? `onclick="${open}"` : ""}>
@@ -1677,7 +1682,31 @@ function ukolyMarketingHtml(mkAll){
         }).join("")}
   `
 }
-function ukolyVsechnyHtml(todos, mkAll){
+// Úkoly z ryderu akcí v záložce Všechny: odškrtnout smí ten, komu je úkol přidělený, a správce
+function ukolyRiderHtml(riderAll){
+  if(!Array.isArray(riderAll) || !riderAll.length) return ""
+  const myToday = new Date().toLocaleDateString("sv-SE")
+  return `
+        <div class="event-label" style="padding:14px 16px 4px;border-top:1px solid var(--card-border)">Příprava akcí</div>
+        ${riderAll.map((t, idx) => {
+          const late = t.datum && t.datum < myToday
+          const mine = (t.pro || []).some(isMine)
+          const can = mine || MEMBER_ROLE === "ADMIN"
+          const border = idx < riderAll.length - 1 ? "border-bottom:1px solid var(--card-border);" : ""
+          const sub = [t.fazeText, t.akceNazev, t.datum ? actShort(t.datum) : ""].filter(Boolean).map(escapeHtml).join(" · ")
+          const who = (t.osoby || []).length ? (t.osoby || []).join(" / ") : ""
+          return `<div style="padding:12px 16px;${border}display:flex;align-items:flex-start;gap:10px">
+            <input type="checkbox" ${can ? "" : "disabled"} aria-label="Hotovo: ${escapeHtml(t.text)}" onchange="finishMyTask('rider','${jsArg(t.akceId)}','${jsArg(t.id)}')" style="width:auto;margin-top:3px">
+            <div style="flex:1;min-width:0;cursor:pointer" onclick="openEvent('${jsArg(t.akceId)}')">
+              <div style="font-size:14px;font-weight:600">${escapeHtml(t.text)}</div>
+              <div class="small">${sub}${late ? ` · <span style="color:#ff3b30;font-weight:600">po termínu</span>` : ""}</div>
+              ${who ? `<div class="small av-line" style="${mine ? "color:var(--blue,#007aff);font-weight:600" : ""}">${avGroupHtml(who, "s")}<span>${escapeHtml(mine ? "ty" + ((t.osoby || []).length > 1 ? " a další" : "") : who)}</span></div>` : ""}
+            </div>
+          </div>`
+        }).join("")}
+  `
+}
+function ukolyVsechnyHtml(todos, mkAll, riderAll){
   return `
         ${Array.isArray(todos) && todos.length ? `
           ${todos.map((t, idx) => {
@@ -1717,11 +1746,12 @@ function ukolyVsechnyHtml(todos, mkAll){
           </div>
         ` : ""}
         ${ukolyMarketingHtml(mkAll)}
+        ${ukolyRiderHtml(riderAll)}
   `
 }
-function ukolyCardHtml(myTasks, todos, mkAll){
+function ukolyCardHtml(myTasks, todos, mkAll, riderAll){
   const tab = ukolyTab(myTasks.length)
-  const openTodos = (Array.isArray(todos) ? todos.filter(t => t.done !== true).length : 0) + (Array.isArray(mkAll) ? mkAll.length : 0)
+  const openTodos = (Array.isArray(todos) ? todos.filter(t => t.done !== true).length : 0) + (Array.isArray(mkAll) ? mkAll.length : 0) + (Array.isArray(riderAll) ? riderAll.length : 0)
   const btn = (id, label, n) => `<button type="button" role="tab" data-ukoly-tab="${id}" class="${tab === id ? "on" : ""}" aria-selected="${tab === id}" onclick="setUkolyTab('${jsArg(id)}')">${label} <span data-ukoly-count="${id}" style="font-weight:400;opacity:.7">· ${n}</span></button>`
   return `
     <div class="card dash-todos" style="padding:0;margin-top:12px">
@@ -1730,7 +1760,7 @@ function ukolyCardHtml(myTasks, todos, mkAll){
         <div class="st-seg" role="tablist" aria-label="Úkoly">${btn("moje", "Moje", myTasks.length)}${btn("vsechny", "Všechny", openTodos)}</div>
       </div>
       <div id="ukolyMoje" ${tab === "moje" ? "" : "hidden"}>${ukolyMojeHtml(myTasks)}</div>
-      <div id="ukolyAll" ${tab === "vsechny" ? "" : "hidden"}>${ukolyVsechnyHtml(todos, mkAll)}</div>
+      <div id="ukolyAll" ${tab === "vsechny" ? "" : "hidden"}>${ukolyVsechnyHtml(todos, mkAll, riderAll)}</div>
     </div>
   `
 }
@@ -1748,6 +1778,9 @@ async function finishMyTask(kind, akceId, id){
   try{
     if(kind === "marketing"){
       await api("setmarketingdone", {id: akceId, taskId: id, done: true, by: MEMBER_NAME || MEMBER_EMAIL || ""})
+      invalidateCache("eventdetail", akceId)
+    }else if(kind === "rider"){
+      await api("setriderdone", {id: akceId, taskId: id, done: true, by: MEMBER_NAME || MEMBER_EMAIL || ""})
       invalidateCache("eventdetail", akceId)
     }else{
       await api("updatetodo", {id, done: true})
@@ -2566,12 +2599,14 @@ function getRiderData(){
   }catch(e){ rider = {} }
 
   if(!rider || typeof rider !== "object") rider = {}
+  mergeDone(rider, window.EDIT_EVENT?.RIDER_DONE)   // odškrtnutí členů z Přehledu se uloží s ryderem
   if(!Array.isArray(rider.pripravne_akce)) rider.pripravne_akce = []
   if(!Array.isArray(rider.harmonogram_koncertu)) rider.harmonogram_koncertu = []
   if(!Array.isArray(rider.ukonceni))       rider.ukonceni = []
   if(!rider.hospoda) rider.hospoda = { nazev: "", cas: "", jmeno: "" }
   if(!Array.isArray(rider.todo_pred)) rider.todo_pred = []
   if(!Array.isArray(rider.todo_den))  rider.todo_den = []
+  ;[...rider.todo_pred, ...rider.todo_den].forEach(i => { if(i && typeof i === "object" && !i.id) i.id = riderTodoId() })   // pevné id úkolu (odškrtnutí z Přehledu, Marek)
 
   window.EDIT_RIDER = rider
   return rider
@@ -3066,6 +3101,8 @@ function renderRiderTodoHtml(fazeKey){
           oninput="updateRiderTodoField('${jsArg(fazeKey)}', ${idx}, 'co', this.value)"
           style="${item.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">
         ${kdoPickerHtml(fazeKey, idx, item)}
+        ${fazeKey === "todo_pred" ? `<label class="rd-termin"><span>Termín splnění</span><input type="date" value="${escapeHtml(item.termin || "")}" aria-label="Termín splnění: ${escapeHtml(item.co || "úkol")}"
+          onchange="updateRiderTodoField('${jsArg(fazeKey)}', ${idx}, 'termin', this.value)"></label>` : ""}
         <input type="text" value="${escapeHtml(item.poznamka || "")}" placeholder="Poznámka (volitelné)"
           oninput="updateRiderTodoField('${jsArg(fazeKey)}', ${idx}, 'poznamka', this.value)"
           style="font-size:13px">
@@ -3107,10 +3144,11 @@ function kdoToggle(fazeKey, idx, name, on){
 window.kdoOpened = kdoOpened
 window.kdoToggle = kdoToggle
 
+const riderTodoId = () => "rt" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 function addRiderTodoItem(fazeKey, co){
   const rider = getRiderData()
   if(!Array.isArray(rider[fazeKey])) rider[fazeKey] = []
-  rider[fazeKey].push({ co: co || "", kdo: "", poznamka: "", done: false })
+  rider[fazeKey].push({ id: riderTodoId(), co: co || "", kdo: "", poznamka: "", termin: "", done: false })
   refreshRiderTodo(fazeKey)
 }
 
@@ -3159,7 +3197,7 @@ function addRiderTodoTemplate(fazeKey){
   const chosen = TODO_SABLONY.find(s => s.id === document.getElementById("riderTodoSablona_" + fazeKey)?.value)
   const template = chosen ? chosen.polozky
     : fazeKey === "todo_pred" ? RIDER_TODO_TEMPLATE_PRED : RIDER_TODO_TEMPLATE_DEN
-  template.forEach(co => rider[fazeKey].push({ co, kdo: "", poznamka: "", done: false }))
+  template.forEach(co => rider[fazeKey].push({ id: riderTodoId(), co, kdo: "", poznamka: "", termin: "", done: false }))
   refreshRiderTodo(fazeKey)
 }
 
@@ -3828,6 +3866,7 @@ async function openEvent(id){
     if((MEMBER_ROLE === "ADMIN" || MEMBER_ROLE === "ART") && (event.RIDER || mkTasks.length)){
       let riderData = {}
       try{ riderData = event.RIDER ? JSON.parse(event.RIDER) : {} }catch(e){ riderData = {} }
+      mergeDone(riderData, event.RIDER_DONE)   // odškrtnutí členů z Přehledu
       const todoPred = riderData.todo_pred || []
       const todoDen  = riderData.todo_den  || []
       const totalTodos = todoPred.length + todoDen.length
@@ -3850,6 +3889,7 @@ async function openEvent(id){
                   <div style="flex:1">
                     <div style="${t.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${escapeHtml(t.co)}</div>
                     ${t.kdo ? `<div class="small av-line">${avGroupHtml(t.kdo, "s")}<span>${escapeHtml(t.kdo)}${t.poznamka ? ' · ' + escapeHtml(t.poznamka) : ''}</span></div>` : ""}
+                    ${t.termin ? `<div class="small">Termín ${escapeHtml(actShort(t.termin))}${!t.done && t.termin < new Date().toLocaleDateString("sv-SE") ? ` · <span style="color:#ff3b30;font-weight:600">po termínu</span>` : ""}</div>` : ""}
                   </div>
                 </div>
               `).join("")}
@@ -4082,7 +4122,7 @@ async function deleteGrilovackaItem(itemId, akceId){
 
 async function toggleRiderTodoDetail(akceId, fazeKey, idx, done){
   try{
-    await api("toggleridertodoo", {id: akceId, faze: fazeKey, idx, done})
+    await api("toggleridertodoo", {id: akceId, faze: fazeKey, idx, done, by: MEMBER_NAME || MEMBER_EMAIL || ""})
     invalidateCache("eventdetail", akceId)
   }catch(err){
     alert("Chyba: " + (err?.message || err))
@@ -8129,11 +8169,16 @@ async function updateDashboardTodos(){
     let mk = null
     try{ mk = await api("marketingtasks") }catch(e){ /* sekce Marketing beze změny */ }
 
+    // úkoly z ryderu akcí: když se nenačtou, zůstane předchozí stav
+    let rd = null
+    try{ rd = await api("ridertasks") }catch(e){ /* sekce Příprava akcí beze změny */ }
+    if(rd !== null) window.RD_ALL_LAST = rd
+
     const all = document.getElementById("ukolyAll")
-    if(all) all.innerHTML = ukolyVsechnyHtml(todos, mk === null ? (window.MK_ALL_LAST || []) : mk)
+    if(all) all.innerHTML = ukolyVsechnyHtml(todos, mk === null ? (window.MK_ALL_LAST || []) : mk, window.RD_ALL_LAST || [])
     if(mk !== null) window.MK_ALL_LAST = mk
     const setCount = (id, n) => { const el = document.querySelector(`[data-ukoly-count="${id}"]`); if(el) el.textContent = "· " + n }
-    setCount("vsechny", (Array.isArray(todos) ? todos.filter(t => t.done !== true).length : 0) + (window.MK_ALL_LAST || []).length)
+    setCount("vsechny", (Array.isArray(todos) ? todos.filter(t => t.done !== true).length : 0) + (window.MK_ALL_LAST || []).length + (window.RD_ALL_LAST || []).length)
     if(my){
       const mine = document.getElementById("ukolyMoje")
       if(mine) mine.innerHTML = ukolyMojeHtml(my)

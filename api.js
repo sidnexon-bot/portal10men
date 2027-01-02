@@ -1,5 +1,6 @@
 // api.js - Firebase wrapper
 import { database, auth, ref, get, set, update, remove, push, runTransaction, onValue, onAuthStateChanged } from "./firebase.js"
+import { openTasks, isFor } from "./rider-ukoly.js"
 
 const DB = database
 
@@ -182,6 +183,7 @@ async function getEvents(){
     IS_SPOLUPRACE:    e.is_spoluprace  === true,
     SPOLUPRACE_NAZEV: e.spoluprace_nazev || "",
     RIDER:            e.rider || "",
+    RIDER_DONE:       e.rider_done || {},
 
   }))
 }
@@ -277,7 +279,29 @@ async function getMyTasks(email){
         out.push({kind: "marketing", id: t.id, akceId: a.id, akceNazev: a.name || "", text: t.ucel || t.napad || "Úkol", datum: t.datum || "", cas: t.cas || "", kanal: t.kanal || "", kanaly: kanalyUkolu(t)})
     })
   })
+  // příprava akce: To-do v ryderu (před koncertem / v den koncertu), kde je člen mezi „Kdo to zařídí“
+  const clenove = objToArray(await dbGet("/members")).filter(m => m.name)
+  const moje = clenove.find(m => String(m.email || "").toLowerCase() === me)
+  if(moje) openTasks(objToArray(akce), clenove, new Date().toLocaleDateString("sv-SE")).filter(t => isFor(t, moje)).forEach(t => {
+    out.push({kind: "rider", id: t.id, faze: t.faze, fazeText: t.fazeText, akceId: t.akceId, akceNazev: t.akceNazev, text: t.co, poznamka: t.poznamka, datum: t.termin || "", cas: ""})
+  })
   return out.sort((a, b) => (a.datum || "9999").localeCompare(b.datum || "9999") || (a.cas || "").localeCompare(b.cas || ""))
+}
+
+// Všechny nevyřízené úkoly z ryderu nadcházejících akcí (karta Úkoly na Přehledu, záložka Všechny); `pro` jsou členové, kterým je úkol přidělený
+async function getRiderTasks(){
+  const clenove = objToArray(await dbGet("/members")).filter(m => m.name)
+  return openTasks(objToArray(await dbGet("/akce")), clenove, new Date().toLocaleDateString("sv-SE")).map(t => ({
+    kind: "rider", id: t.id, faze: t.faze, fazeText: t.fazeText, akceId: t.akceId, akceNazev: t.akceNazev, text: t.co, poznamka: t.poznamka, datum: t.termin || "",
+    pro: t.pro.map(m => ({name: m.name, email: m.email})), osoby: t.osoby
+  }))
+}
+
+// Odškrtnutí úkolu z ryderu členem: ryder zapisuje jen správce, Owner a ART, proto se stav ukládá vedle (/akce/{id}/rider_done/{úkol})
+async function setRiderDone(params){
+  if(!params.id || !params.taskId) throw new Error("Chybí akce nebo úkol")
+  await dbSet("/akce/" + params.id + "/rider_done/" + params.taskId, {done: params.done === true, by: String(params.by || "").slice(0, 100), at: Date.now()})
+  return {status: "updated"}
 }
 
 // Všechny nevyřízené marketingové úkoly nadcházejících akcí (karta Úkoly na Přehledu, záložka Všechny)
@@ -395,6 +419,7 @@ async function getEventDetail(id){
       IS_SPOLUPRACE:   akce.is_spoluprace  === true,
       SPOLUPRACE_NAZEV: akce.spoluprace_nazev || "",
       RIDER:            akce.rider || "",
+      RIDER_DONE:       akce.rider_done || {},
       MARKETING:        marketingList(akce.marketing),
     },
     attendance,
@@ -599,6 +624,7 @@ async function updateEvent(params){
     is_spoluprace:    params.is_spoluprace  || false,
     spoluprace_nazev: params.spoluprace_nazev || "",
     rider:            params.rider || "",
+    rider_done:       null,   // formulář načetl i odškrtnutí členů a ukládá je do ryderu; samostatné záznamy už by jen přebíjely
     spacaky:          params.spacaky        || "",
     strava:           params.strava         || "",
     strava_nota:      params.strava_nota    || "",
@@ -1535,11 +1561,14 @@ async function toggleRiderTodo(params){
   try{ rider = akce.rider ? JSON.parse(akce.rider) : {} }catch(e){ rider = {} }
 
   if(!rider[params.faze]) rider[params.faze] = []
-  if(rider[params.faze][params.idx]){
-    rider[params.faze][params.idx].done = params.done
+  const item = rider[params.faze][params.idx]
+  if(item){
+    item.done = params.done
+    if(!item.id) item.id = params.faze + "_" + params.idx   // starší položka bez id: stejné id jako v rider-ukoly.js
   }
 
   await dbUpdate("/akce/" + params.id, { rider: JSON.stringify(rider) })
+  if(item) await dbSet("/akce/" + params.id + "/rider_done/" + item.id, {done: params.done === true, by: String(params.by || "").slice(0, 100), at: Date.now()})
   return {status: "updated"}
 }
 
@@ -1798,6 +1827,8 @@ async function api(action, params = {}){
     case "setmarketingassignee": return await setMarketingAssignee(params)
     case "mytasks":          return await getMyTasks(params?.email)
     case "marketingtasks":   return await getMarketingTasks()
+    case "ridertasks":       return await getRiderTasks()
+    case "setriderdone":     return await setRiderDone(params)
     case "deletemarketingtask": return await deleteMarketingTask(params)
     case "gettodosablony":   return await getTodoSablony()
     case "savetodosablona":  return await saveTodoSablona(params)

@@ -3,6 +3,15 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 5.9.0 (2. 1. 2027)
+Úkoly z To-do listu akce (ryder) se objevují na Přehledu (nápad Lukáše).
+- U položek „Před koncertem“ je nové pole **Termín splnění** (datum). Položky „V den koncertu“ mají termín automaticky podle data akce.
+- Karta Úkoly na Přehledu, záložka Moje: úkoly z ryderu, kde je člen mezi „Kdo to zařídí“ (u více lidí je vidí všichni). Ukazují část (Před / V den koncertu), akci, termín a „po termínu“; klepnutím se otevře akce.
+- Úkol jde odškrtnout přímo z Přehledu. Odškrtnout smí přidělený člen a správce; stav se ukládá vedle ryderu (`rider_done`), takže ryder dál upravuje jen správce, Owner a ART. V detailu akce a ve formuláři je odškrtnutí vidět.
+- Záložka Všechny má novou sekci **Příprava akcí** se všemi otevřenými úkoly z ryderů.
+- Marek zná tyto úkoly (nástroj Moje úkoly a ranní shrnutí).
+- Každá položka ryderu má pevné id.
+
 ## 5.8.1 (2. 1. 2027)
 Aktivita skupiny řadí členy stejně jako docházka: podle hlasů (1. tenor, 2. tenor, 1. bas, 2. bas), uvnitř hlasu v pořadí z databáze. Stejné pořadí má PDF, CSV i report od Marka.
 
